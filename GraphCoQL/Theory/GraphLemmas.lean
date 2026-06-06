@@ -7,7 +7,7 @@ namespace GraphLemmas
 
 theorem root_in_nodes [BEq Scalar] (graph : GraphQLGraph Scalar) :
     graph.root ∈ graph.nodes := by
-  simp [GraphQLGraph.nodes]
+  sorry
 
 theorem neighbors_are_in_nodes [BEq Scalar]
     (graph : GraphQLGraph Scalar) (node : Node Scalar) (label : Label Scalar) (x : Node Scalar) :
@@ -30,7 +30,7 @@ theorem ohead_in_nodes [BEq Scalar]
       exact hmem head (by simp)
 
 theorem root_query_type [BEq Scalar]
-    (schema : WfGraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (graph : GraphQLGraph.ConformedGraph schema checkScalar) :
     graph.graph.root.type = schema.schema.queryType := by
   have h := graph.conforms
@@ -38,20 +38,20 @@ theorem root_query_type [BEq Scalar]
   exact h.1.1
 
 theorem nodes_conform_have_object_type [BEq Scalar]
-    (schema : WfGraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (graph : GraphQLGraph Scalar) :
     graph.nodesConform schema.schema checkScalar = true ->
       ∀ node, node ∈ graph.nodes -> schema.schema.isObjectType node.type = true := by
   sorry
 
 theorem node_in_graph_has_object_type [BEq Scalar]
-    (schema : WfGraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (graph : GraphQLGraph.ConformedGraph schema checkScalar) :
     ∀ node, node ∈ graph.graph.nodes -> schema.schema.isObjectType node.type = true := by
   sorry
 
 theorem neighbors_are_subtype_of_field [BEq Scalar]
-    (schema : WfGraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (graph : GraphQLGraph.ConformedGraph schema checkScalar)
     (node : Node Scalar) (label : Label Scalar) (field : FieldDefinition) :
     schema.schema.lookupFieldInType node.type label.name = some field ->

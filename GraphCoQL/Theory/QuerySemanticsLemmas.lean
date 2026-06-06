@@ -99,7 +99,7 @@ theorem exec_non_redundant [BEq Scalar]
 theorem normalize_selections_preserves_semantics [BEq Scalar]
     (schema : WfGraphQLSchema)
     (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
-    (checkValue : GType -> Scalar -> Bool)
+    (checkValue : GraphQLSchema -> Name -> Scalar -> Bool)
     (coerce : Scalar -> Scalar)
     (graph : GraphQLGraph.ConformedGraph schema checkValue)
     (node : Node Scalar)
@@ -113,7 +113,7 @@ theorem normalize_selections_preserves_semantics [BEq Scalar]
 theorem normalize_preserves_query_semantics [BEq Scalar]
     (schema : WfGraphQLSchema)
     (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
-    (checkValue : GType -> Scalar -> Bool)
+    (checkValue : GraphQLSchema -> Name -> Scalar -> Bool)
     (coerce : Scalar -> Scalar)
     (graph : GraphQLGraph.ConformedGraph schema checkValue)
     (query : Query Scalar) :

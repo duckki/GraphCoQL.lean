@@ -21,6 +21,16 @@ def uniqueBy [BEq β] (f : α -> β) : List α -> Bool
   | [] => true
   | x :: xs => !(xs.any fun y => f x == f y) && uniqueBy f xs
 
+def undup [BEq α] : List α -> List α :=
+  let rec loop (seen : List α) : List α -> List α
+    | [] => []
+    | x :: xs =>
+        if seen.any (· == x) then
+          loop seen xs
+        else
+          x :: loop (x :: seen) xs
+  loop []
+
 def containsBy [BEq β] (f : α -> β) (key : β) (xs : List α) : Bool :=
   xs.any fun x => f x == key
 

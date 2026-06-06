@@ -89,9 +89,11 @@ def equivalent [BEq Scalar] (left right : Selection Scalar) : Bool :=
     && haveSameArguments left right
 
 def doesFragmentTypeApply (schema : GraphQLSchema) (objectType fragmentType : Name) : Bool :=
-  (objectType == fragmentType)
-    || (schema.implementation fragmentType).any (· == objectType)
-    || (schema.unionMembers fragmentType).any (· == objectType)
+  match schema.lookupType objectType, schema.lookupType fragmentType with
+  | some (.object _ _ _), some (.object name _ _) => objectType == name
+  | some (.object _ interfaces _), some (.interface name _) => interfaces.any (· == name)
+  | some (.object objectName _ _), some (.union _ members) => members.any (· == objectName)
+  | _, _ => false
 
 def isFragmentSpreadPossible (schema : GraphQLSchema) (parentType fragmentType : Name) : Bool :=
   (schema.getPossibleTypes parentType).any fun parentPossible =>

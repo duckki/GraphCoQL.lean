@@ -28,9 +28,11 @@ def sampleSchema : GraphQLSchema :=
     typeDefinitions :=
       [ TypeDefinition.scalar "String"
       , TypeDefinition.scalar "Int"
+      , TypeDefinition.enum "Episode" ["NEWHOPE"]
       , TypeDefinition.object "Query" []
-          [ { name := "hero", args := [], type := GType.named "Character" }
+          [ { name := "hero", args := [{ name := "episode", type := GType.named "Episode" }], type := GType.named "Character" }
           , { name := "name", args := [], type := GType.named "String" }
+          , { name := "age", args := [], type := GType.named "Int" }
           ]
       , TypeDefinition.object "Character" []
           [ { name := "name", args := [], type := GType.named "String" }
@@ -42,9 +44,8 @@ def checkScalar (_schema : GraphQLSchema) (typeName : Name) : TestScalar -> Bool
   | .string _ => typeName == "String"
   | .int _ => typeName == "Int"
 
-def checkScalarType (_type : GType) : TestScalar -> Bool
-  | .string _ => true
-  | .int _ => true
+def checkScalarType (schema : GraphQLSchema) (typeName : Name) (value : TestScalar) : Bool :=
+  checkScalar schema typeName value
 
 def coerceScalar : TestScalar -> TestScalar := id
 
@@ -70,12 +71,57 @@ def heroQuery : Query TestScalar :=
         ]
       ] }
 
+def duplicateArgumentQuery : Query TestScalar :=
+  { name := some "DuplicateArgument"
+    selectionSet :=
+      [ Selection.nestedField "hero"
+          [ ("episode", .scalar (.string "NEWHOPE"))
+          , ("episode", .scalar (.string "NEWHOPE"))
+          ]
+          [Selection.singleField "name" []]
+      ] }
+
+def emptyNestedQuery : Query TestScalar :=
+  { name := some "EmptyNested"
+    selectionSet := [Selection.nestedField "hero" [] []] }
+
+def conflictingAliasQuery : Query TestScalar :=
+  { name := some "ConflictingAlias"
+    selectionSet :=
+      [ Selection.singleAliasedField "value" "name" []
+      , Selection.singleAliasedField "value" "age" []
+      ] }
+
+def emptyObjectSchema : GraphQLSchema :=
+  { queryType := "Query"
+    typeDefinitions := [TypeDefinition.object "Query" [] []] }
+
+def objectArgumentSchema : GraphQLSchema :=
+  { queryType := "Query"
+    typeDefinitions :=
+      [ TypeDefinition.scalar "String"
+      , TypeDefinition.object "Character" [] [{ name := "name", args := [], type := GType.named "String" }]
+      , TypeDefinition.object "Query" []
+          [{ name := "hero", args := [{ name := "input", type := GType.named "Character" }], type := GType.named "Character" }]
+      ] }
+
+def duplicateEdgeGraph : GraphQLGraph TestScalar :=
+  { root := rootNode
+    edges := [(rootNode, heroLabel, heroNode), (rootNode, heroLabel, heroNode)] }
+
 #guard sampleSchema.isDeclared "Query"
 #guard (sampleSchema.lookupType "Character").isSome
 #guard (sampleSchema.lookupFieldInType "Character" "name").isSome
 #guard (sampleSchema.lookupArgumentInTypeAndField "Character" "name" "unused") == none
 #guard sampleSchema.isValidValue checkScalarType (GType.named "String") (Value.scalar (.string "Leia"))
+#guard !sampleSchema.isValidValue checkScalarType (GType.named "Episode") (Value.scalar (.string "BOGUS"))
 #guard sampleSchema.isSubtype (GType.named "Character") (GType.named "Character")
+#guard !emptyObjectSchema.isWfSchema
+#guard !objectArgumentSchema.isWfSchema
+#guard !sampleSchema.queryConforms checkScalarType duplicateArgumentQuery
+#guard !sampleSchema.queryConforms checkScalarType emptyNestedQuery
+#guard !sampleSchema.queryConforms checkScalarType conflictingAliasQuery
+#guard !duplicateEdgeGraph.conforms sampleSchema checkScalarType
 #guard sampleValue == Value.list [Value.scalar (.string "Leia"), Value.scalar (.int 19)]
 #guard Selection.findFieldsWithResponseName "name" heroQuery.selectionSet == []
 #guard Selection.findFieldsWithResponseName "mainHero" heroQuery.selectionSet == heroQuery.selectionSet

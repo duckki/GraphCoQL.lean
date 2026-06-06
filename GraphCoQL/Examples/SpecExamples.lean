@@ -57,10 +57,10 @@ def invalidFieldQuery : Query Scalar :=
   { name := some "invalidField"
     selectionSet := [.nestedField "pet" [] [.singleField "unknown" []]] }
 
-def validFragmentConforms : schema.queryConforms (fun ty value => checkScalar schema ty.name value) validFragmentQuery = true :=
+def validFragmentConforms : schema.queryConforms checkScalar validFragmentQuery = true :=
   by native_decide
 
-def invalidFieldRejected : schema.queryConforms (fun ty value => checkScalar schema ty.name value) invalidFieldQuery = false :=
+def invalidFieldRejected : schema.queryConforms checkScalar invalidFieldQuery = false :=
   by native_decide
 
 #guard Selection.isFragmentSpreadPossible schema "Pet" "Dog"

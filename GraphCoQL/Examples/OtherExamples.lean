@@ -28,8 +28,8 @@ def schema : GraphQLSchema :=
           [ { name := "user", args := [{ name := "id", type := .named "String" }], type := .named "User" } ]
       ] }
 
-def checkScalarType (ty : GType) (value : Scalar) : Bool :=
-  checkScalar schema ty.name value
+def checkScalarType (schema : GraphQLSchema) (typeName : Name) (value : Scalar) : Bool :=
+  checkScalar schema typeName value
 
 def wfSchema : WfGraphQLSchema :=
   { schema := schema, isWf := by native_decide }

@@ -101,6 +101,14 @@ def isCompositeType (schema : GraphQLSchema) (ty : Name) : Bool :=
 def isLeafType (schema : GraphQLSchema) (ty : Name) : Bool :=
   schema.isScalarType ty || schema.isEnumType ty
 
+def isValidInputType (schema : GraphQLSchema) : GType -> Bool
+  | .named name => schema.isScalarType name || schema.isEnumType name
+  | .list ty => schema.isValidInputType ty
+
+def isValidOutputType (schema : GraphQLSchema) : GType -> Bool
+  | .named name => schema.isDeclared name
+  | .list ty => schema.isValidOutputType ty
+
 def unionMembers (schema : GraphQLSchema) (ty : Name) : List Name :=
   match schema.lookupType ty with
   | some tdef => tdef.unionMembers
@@ -112,32 +120,38 @@ def interfaces (schema : GraphQLSchema) (ty : Name) : List Name :=
   | none => []
 
 def isValidValue [BEq Scalar]
-    (schema : GraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
+    (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (ty : GType) (value : Value Scalar) : Bool :=
   match ty, value with
   | .named name, .scalar scalar =>
-      (schema.isScalarType name && checkScalar ty scalar) || schema.isEnumType name
+      checkScalar schema name scalar
   | .list elemTy, .list values =>
       values.all fun value => schema.isValidValue checkScalar elemTy value
   | _, _ => false
 
 def isSubtype (schema : GraphQLSchema) : GType -> GType -> Bool
   | .named ty, .named ty' =>
-      ty == ty'
-        || (schema.isObjectType ty && (schema.interfaces ty).any (· == ty'))
-        || (schema.isUnionType ty' && (schema.unionMembers ty').any (· == ty))
+      match schema.lookupType ty, schema.lookupType ty' with
+      | some (.scalar name), some (.scalar name') => name == name'
+      | some (.enum name _), some (.enum name' _) => name == name'
+      | some (.object name _ _), some (.object name' _ _) => name == name'
+      | some (.interface name _), some (.interface name' _) => name == name'
+      | some (.union name _), some (.union name' _) => name == name'
+      | some (.object _ interfaces _), some (.interface name' _) => interfaces.any (· == name')
+      | some (.object name _ _), some (.union _ members) => members.any (· == name)
+      | _, _ => false
   | .list ty, .list ty' => schema.isSubtype ty ty'
   | _, _ => false
 
 def implementation (schema : GraphQLSchema) (ty : Name) : List Name :=
-  schema.typeDefinitions.filterMap fun tdef =>
+  List.undup <| schema.typeDefinitions.filterMap fun tdef =>
     match tdef with
     | .object name interfaces _ => if interfaces.any (· == ty) then some name else none
     | _ => none
 
 def getPossibleTypes (schema : GraphQLSchema) (ty : Name) : List Name :=
   match schema.lookupType ty with
-  | some (.object name _ _) => [name]
+  | some (.object _ _ _) => [ty]
   | some (.interface _ _) => schema.implementation ty
   | some (.union _ members) => members
   | _ => []
