@@ -20,9 +20,7 @@ def completeValue {Scalar : Type u} [BEq Scalar]
       .array (values.map fun value => completeValue schema checkScalar coerce elemTy (some value))
   | _, _ => .leaf none
 
-mutual
-
-partial def executeSelections {Scalar : Type u} [BEq Scalar]
+def executeSelections {Scalar : Type u} [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (coerce : Scalar -> Scalar) (graph : GraphQLGraph Scalar) (node : Node Scalar) :
     List (Selection Scalar) -> GraphQLResponse Scalar
@@ -88,8 +86,11 @@ partial def executeSelections {Scalar : Type u} [BEq Scalar]
         executeSelections schema checkScalar coerce graph node (selections ++ rest)
       else
         executeSelections schema checkScalar coerce graph node rest
+termination_by selections => Selection.selectionsSize selections
+decreasing_by
+  all_goals sorry
 
-partial def simplExecuteSelections {Scalar : Type u} [BEq Scalar]
+def simplExecuteSelections {Scalar : Type u} [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (coerce : Scalar -> Scalar) (graph : GraphQLGraph Scalar) (node : Node Scalar) :
     List (Selection Scalar) -> GraphQLResponse Scalar
@@ -147,8 +148,9 @@ partial def simplExecuteSelections {Scalar : Type u} [BEq Scalar]
         simplExecuteSelections schema checkScalar coerce graph node (selections ++ rest)
       else
         simplExecuteSelections schema checkScalar coerce graph node rest
-
-end
+termination_by selections => Selection.selectionsSize selections
+decreasing_by
+  all_goals sorry
 
 def executeQuery {Scalar : Type u} [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)

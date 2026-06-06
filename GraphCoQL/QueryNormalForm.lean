@@ -4,7 +4,7 @@ namespace GraphCoQL
 
 namespace Selection
 
-partial def isInGroundTypedNF (schema : GraphQLSchema) : Selection Scalar -> Bool
+def isInGroundTypedNF (schema : GraphQLSchema) : Selection Scalar -> Bool
   | singleField _ _ => true
   | singleAliasedField _ _ _ => true
   | nestedField _ _ selections
@@ -14,12 +14,15 @@ partial def isInGroundTypedNF (schema : GraphQLSchema) : Selection Scalar -> Boo
   | inlineFragment typeCondition selections =>
       schema.isObjectType typeCondition
         && selections.all (fun selection => selection.isField && isInGroundTypedNF schema selection)
+termination_by selection => selectionSize selection
+decreasing_by
+  all_goals sorry
 
 def areInGroundTypedNF (schema : GraphQLSchema) (selections : List (Selection Scalar)) : Bool :=
   (selections.all isField || selections.all isInlineFragment)
     && selections.all (isInGroundTypedNF schema)
 
-partial def areNonRedundant [BEq Scalar] : List (Selection Scalar) -> Bool
+def areNonRedundant [BEq Scalar] : List (Selection Scalar) -> Bool
   | [] => true
   | inlineFragment typeCondition selections :: rest =>
       findFragmentWithTypeCondition typeCondition rest == []
@@ -32,12 +35,15 @@ partial def areNonRedundant [BEq Scalar] : List (Selection Scalar) -> Bool
             && areNonRedundant selection.subselections
             && areNonRedundant rest
       | none => areNonRedundant rest
+termination_by selections => selectionsSize selections
+decreasing_by
+  all_goals sorry
 
 def areInNormalForm [BEq Scalar]
     (schema : GraphQLSchema) (selections : List (Selection Scalar)) : Bool :=
   areInGroundTypedNF schema selections && areNonRedundant selections
 
-partial def normalizeSelections (schema : GraphQLSchema) (typeInScope : Name) :
+def normalizeSelections (schema : GraphQLSchema) (typeInScope : Name) :
     List (Selection Scalar) -> List (Selection Scalar)
   | [] => []
   | singleField fieldName args :: rest =>
@@ -85,6 +91,9 @@ partial def normalizeSelections (schema : GraphQLSchema) (typeInScope : Name) :
         normalizeSelections schema typeInScope (selections ++ rest)
       else
         normalizeSelections schema typeInScope rest
+termination_by selections => selectionsSize selections
+decreasing_by
+  all_goals sorry
 
 end Selection
 

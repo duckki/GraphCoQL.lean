@@ -24,7 +24,7 @@ def hasCompatibleType [BEq Scalar]
       | some fieldType => schema.areCompatibleTypes parentType fieldType
       | none => false
 
-partial def selectionConforms [BEq Scalar]
+def selectionConforms [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
     (typeScope : Name) : Selection Scalar -> Bool
   | .singleField fieldName args
@@ -43,6 +43,9 @@ partial def selectionConforms [BEq Scalar]
   | .inlineFragment typeCondition selections =>
       Selection.isFragmentSpreadPossible schema typeScope typeCondition
         && selections.all (schema.selectionConforms checkScalar typeCondition)
+termination_by selection => Selection.selectionSize selection
+decreasing_by
+  all_goals sorry
 
 def selectionsConform [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GType -> Scalar -> Bool)

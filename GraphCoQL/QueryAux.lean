@@ -54,15 +54,20 @@ def isNestedFieldSelection : Selection Scalar -> Bool
   | nestedAliasedField _ _ _ _ => true
   | _ => false
 
+mutual
+
 def selectionSize : Selection Scalar -> Nat
   | singleField _ _ => 1
   | singleAliasedField _ _ _ => 1
-  | nestedField _ _ selections => selections.length + 1
-  | nestedAliasedField _ _ _ selections => selections.length + 1
-  | inlineFragment _ selections => selections.length + 1
+  | nestedField _ _ selections => selectionsSize selections + 1
+  | nestedAliasedField _ _ _ selections => selectionsSize selections + 1
+  | inlineFragment _ selections => selectionsSize selections + 1
 
-def selectionsSize (selections : List (Selection Scalar)) : Nat :=
-  List.listSize selectionSize selections
+def selectionsSize : List (Selection Scalar) -> Nat
+  | [] => 0
+  | selection :: selections => selectionSize selection + selectionsSize selections
+
+end
 
 def selectionsSizeAux (scopedSelections : List (Name × Selection Scalar)) : Nat :=
   selectionsSize (scopedSelections.map Prod.snd)
@@ -93,7 +98,7 @@ def isFragmentSpreadPossible (schema : GraphQLSchema) (parentType fragmentType :
     (schema.getPossibleTypes fragmentType).any fun fragmentPossible =>
       parentPossible == fragmentPossible
 
-partial def findValidFieldsWithResponseName
+def findValidFieldsWithResponseName
     (schema : GraphQLSchema) (responseName objectType : Name) : List (Selection Scalar) -> List (Selection Scalar)
   | [] => []
   | inlineFragment typeCondition selections :: rest =>
@@ -107,8 +112,11 @@ partial def findValidFieldsWithResponseName
       match selection.responseName? with
       | some rname => if rname == responseName then selection :: tail else tail
       | none => tail
+termination_by selections => selectionsSize selections
+decreasing_by
+  all_goals sorry
 
-partial def findValidPairsWithResponseName
+def findValidPairsWithResponseName
     (schema : GraphQLSchema) (typeScope responseName : Name) :
     List (Name × Selection Scalar) -> List (Name × Selection Scalar)
   | [] => []
@@ -124,8 +132,11 @@ partial def findValidPairsWithResponseName
       match selection.responseName? with
       | some rname => if rname == responseName then (ty, selection) :: tail else tail
       | none => tail
+termination_by scopedSelections => selectionsSizeAux scopedSelections
+decreasing_by
+  all_goals sorry
 
-partial def findFieldsWithResponseName (responseName : Name) : List (Selection Scalar) -> List (Selection Scalar)
+def findFieldsWithResponseName (responseName : Name) : List (Selection Scalar) -> List (Selection Scalar)
   | [] => []
   | inlineFragment _ selections :: rest =>
       findFieldsWithResponseName responseName selections ++ findFieldsWithResponseName responseName rest
@@ -134,8 +145,11 @@ partial def findFieldsWithResponseName (responseName : Name) : List (Selection S
       match selection.responseName? with
       | some rname => if rname == responseName then selection :: tail else tail
       | none => tail
+termination_by selections => selectionsSize selections
+decreasing_by
+  all_goals sorry
 
-partial def findPairsWithResponseName
+def findPairsWithResponseName
     (responseName : Name) : List (Name × Selection Scalar) -> List (Name × Selection Scalar)
   | [] => []
   | (_, inlineFragment typeCondition selections) :: rest =>
@@ -146,6 +160,9 @@ partial def findPairsWithResponseName
       match selection.responseName? with
       | some rname => if rname == responseName then (ty, selection) :: tail else tail
       | none => tail
+termination_by scopedSelections => selectionsSizeAux scopedSelections
+decreasing_by
+  all_goals sorry
 
 def findFragmentWithTypeCondition (typeCondition : Name) : List (Selection Scalar) -> List (Selection Scalar)
   | [] => []

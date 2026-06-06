@@ -180,7 +180,7 @@ git commit -m "prove GraphCoQL example obligations"
 - Modify: `GraphCoQL/QuerySemantics.lean`
 - Modify: `GraphCoQL/Response.lean`
 
-- [ ] **Step 1: Replace structurally recursive `partial def`s**
+- [x] **Step 1: Replace structurally recursive `partial def`s**
 
 For recursive functions over nested selections/responses, use Lean structural recursion, mutual recursion, or explicit `termination_by`/`decreasing_by` proofs.
 
