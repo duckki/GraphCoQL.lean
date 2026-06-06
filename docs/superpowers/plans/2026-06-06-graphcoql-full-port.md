@@ -216,7 +216,7 @@ git commit -m "make recursive GraphCoQL definitions total"
 - Modify: all files under `GraphCoQL/Theory/`
 - Modify: definition modules only when proof work exposes a definition mismatch.
 
-- [ ] **Step 1: Prove schema and graph lemmas**
+- [x] **Step 1: Prove schema and graph lemmas**
 
 Replace `sorry` in `SchemaLemmas.lean` and `GraphLemmas.lean`.
 

@@ -21,15 +21,16 @@ def uniqueBy [BEq β] (f : α -> β) : List α -> Bool
   | [] => true
   | x :: xs => !(xs.any fun y => f x == f y) && uniqueBy f xs
 
+def undupAux [BEq α] (seen : List α) : List α -> List α
+  | [] => []
+  | x :: xs =>
+      if seen.any (· == x) then
+        undupAux seen xs
+      else
+        x :: undupAux (x :: seen) xs
+
 def undup [BEq α] : List α -> List α :=
-  let rec loop (seen : List α) : List α -> List α
-    | [] => []
-    | x :: xs =>
-        if seen.any (· == x) then
-          loop seen xs
-        else
-          x :: loop (x :: seen) xs
-  loop []
+  undupAux []
 
 def eraseFirst? [BEq α] (x : α) : List α -> Option (List α)
   | [] => none
