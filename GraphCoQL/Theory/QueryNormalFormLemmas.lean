@@ -31,7 +31,7 @@ theorem filter_preserves_non_redundancy [BEq Scalar]
             simpa [Selection.filterFieldsWithResponseName] using hRest
           by_cases hfilter : fieldName = responseName
           · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-              Selection.areNonRedundant, Selection.responseName?, hfilter, hRestAux]
+              Selection.responseName?, hfilter, hRestAux]
           · have hfindFiltered :
                 Selection.findFieldsWithResponseName fieldName
                     (Selection.filterFieldsWithResponseName responseName rest) = [] :=
@@ -53,7 +53,7 @@ theorem filter_preserves_non_redundancy [BEq Scalar]
             simpa [Selection.filterFieldsWithResponseName] using hRest
           by_cases hfilter : alias = responseName
           · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-              Selection.areNonRedundant, Selection.responseName?, hfilter, hRestAux]
+              Selection.responseName?, hfilter, hRestAux]
           · have hfindFiltered :
                 Selection.findFieldsWithResponseName alias
                     (Selection.filterFieldsWithResponseName responseName rest) = [] :=
@@ -76,7 +76,7 @@ theorem filter_preserves_non_redundancy [BEq Scalar]
             simpa [Selection.filterFieldsWithResponseName] using hRest
           by_cases hfilter : fieldName = responseName
           · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-              Selection.areNonRedundant, Selection.responseName?, hfilter, hRestAux]
+              Selection.responseName?, hfilter, hRestAux]
           · have hfindFiltered :
                 Selection.findFieldsWithResponseName fieldName
                     (Selection.filterFieldsWithResponseName responseName rest) = [] :=
@@ -99,7 +99,7 @@ theorem filter_preserves_non_redundancy [BEq Scalar]
             simpa [Selection.filterFieldsWithResponseName] using hRest
           by_cases hfilter : alias = responseName
           · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-              Selection.areNonRedundant, Selection.responseName?, hfilter, hRestAux]
+              Selection.responseName?, hfilter, hRestAux]
           · have hfindFiltered :
                 Selection.findFieldsWithResponseName alias
                     (Selection.filterFieldsWithResponseName responseName rest) = [] :=
@@ -161,7 +161,7 @@ theorem filter_normalize_swap_aux
                     schema.schema.lookupFieldInType typeScope responseName = none := by
                   simpa [hfilter] using hlookup
                 simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseNameAux,
-                  Selection.responseName?, hlookup, hlookupResponse, hfilter, ihRest]
+                  Selection.responseName?, hlookupResponse, hfilter, ihRest]
               · simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseNameAux,
                   Selection.responseName?, hlookup, hfilter, ihRest]
           | some field =>
@@ -208,7 +208,7 @@ theorem filter_normalize_swap_aux
                   simpa [hSwap] using ihTail
                 simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseName,
                   Selection.filterFieldsWithResponseNameAux,
-                  Selection.responseName?, hlookup, hfilter, hfilterBool, hTail]
+                  Selection.responseName?, hlookup, hfilterBool, hTail]
       | singleAliasedField alias fieldName args =>
           have ihRest := filter_normalize_swap_aux schema responseName typeScope rest
           cases hlookup : schema.schema.lookupFieldInType typeScope fieldName with
@@ -260,7 +260,7 @@ theorem filter_normalize_swap_aux
                   simpa [hSwap] using ihTail
                 simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseName,
                   Selection.filterFieldsWithResponseNameAux,
-                  Selection.responseName?, hlookup, hfilter, hfilterBool, hTail]
+                  Selection.responseName?, hlookup, hfilterBool, hTail]
       | nestedField fieldName args subselections =>
           have ihRest := filter_normalize_swap_aux schema responseName typeScope rest
           cases hlookup : schema.schema.lookupFieldInType typeScope fieldName with
@@ -270,7 +270,7 @@ theorem filter_normalize_swap_aux
                     schema.schema.lookupFieldInType typeScope responseName = none := by
                   simpa [hfilter] using hlookup
                 simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseNameAux,
-                  Selection.responseName?, hlookup, hlookupResponse, hfilter, ihRest]
+                  Selection.responseName?, hlookupResponse, hfilter, ihRest]
               · simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseNameAux,
                   Selection.responseName?, hlookup, hfilter, ihRest]
           | some field =>
@@ -326,7 +326,7 @@ theorem filter_normalize_swap_aux
                 by_cases hObj : schema.schema.isObjectType field.type.name <;>
                   simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseName,
                     Selection.filterFieldsWithResponseNameAux,
-                    Selection.responseName?, hlookup, hObj, hfilter, hfilterBool, hFindAux, hTail]
+                    Selection.responseName?, hlookup, hObj, hfilterBool, hFindAux, hTail]
       | nestedAliasedField alias fieldName args subselections =>
           have ihRest := filter_normalize_swap_aux schema responseName typeScope rest
           cases hlookup : schema.schema.lookupFieldInType typeScope fieldName with
@@ -387,7 +387,7 @@ theorem filter_normalize_swap_aux
                 by_cases hObj : schema.schema.isObjectType field.type.name <;>
                   simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseName,
                     Selection.filterFieldsWithResponseNameAux,
-                    Selection.responseName?, hlookup, hObj, hfilter, hfilterBool, hFindAux, hTail]
+                    Selection.responseName?, hlookup, hObj, hfilterBool, hFindAux, hTail]
       | inlineFragment typeCondition subselections =>
           have ihAppend := filter_normalize_swap_aux schema responseName typeScope (subselections ++ rest)
           have ihRest := filter_normalize_swap_aux schema responseName typeScope rest
@@ -399,8 +399,7 @@ theorem filter_normalize_swap_aux
                   Selection.filterFieldsWithResponseNameAux responseName rest := by
             simpa [Selection.filterFieldsWithResponseName] using hFilterAppend
           cases hApply : Selection.doesFragmentTypeApply schema.schema typeScope typeCondition
-          · simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseName,
-              Selection.filterFieldsWithResponseNameAux, hApply, ihRest]
+          · simp [Selection.normalizeSelections, Selection.filterFieldsWithResponseNameAux, hApply, ihRest]
           · simpa [Selection.normalizeSelections, Selection.filterFieldsWithResponseNameAux,
               hApply, hFilterAppendAux] using ihAppend
 termination_by selections => Selection.selectionsSize selections
@@ -567,7 +566,7 @@ theorem normalized_selections_are_in_gt_nf
                   have hTyFieldSelections :
                       Selection.fieldSelectionsAreInGroundTypedNF schema.schema
                           (Selection.normalizeSelections schema.schema ty merged) = true := by
-                    simpa [fieldSelectionsAreInGroundTypedNF_eq_all, hTyFields, hTyGt]
+                    simp [fieldSelectionsAreInGroundTypedNF_eq_all, hTyFields, hTyGt]
                   simp [Selection.isInGroundTypedNF, hTyObj, hTyFieldSelections]
                 have hSubSelectionsGt :
                     Selection.selectionsAreInGroundTypedNF schema.schema
@@ -616,7 +615,7 @@ theorem normalized_selections_are_in_gt_nf
                   have hTyFieldSelections :
                       Selection.fieldSelectionsAreInGroundTypedNF schema.schema
                           (Selection.normalizeSelections schema.schema ty merged) = true := by
-                    simpa [fieldSelectionsAreInGroundTypedNF_eq_all, hTyFields, hTyGt]
+                    simp [fieldSelectionsAreInGroundTypedNF_eq_all, hTyFields, hTyGt]
                   simp [Selection.isInGroundTypedNF, hTyObj, hTyFieldSelections]
                 have hSubSelectionsGt :
                     Selection.selectionsAreInGroundTypedNF schema.schema

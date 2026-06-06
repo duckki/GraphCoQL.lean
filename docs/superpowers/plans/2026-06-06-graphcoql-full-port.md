@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Complete the Lean 4 port of `reference/GraphCoQL` by turning the current compiling scaffold into a faithful port of definitions, examples, theorem statements, and proofs.
+**Goal:** Maintain the Lean 4 port of `reference/GraphCoQL` as a faithful port of definitions, examples, theorem statements, and proofs.
 
-**Architecture:** Keep the Lean module graph aligned with `reference/GraphCoQL/_CoqProject`. Definitions and examples are already present as a first pass. The remaining work is to remove proof placeholders, replace skeletal theorem statements with faithful propositions, remove unintended `partial def`s by proving termination or restructuring recursion, and verify the final port with Lake.
+**Architecture:** Keep the Lean module graph aligned with `reference/GraphCoQL/_CoqProject`. The port uses Lean-native infrastructure where Coq proof automation or MathComp equality boilerplate has no object-language content, while preserving the executable GraphCoQL definitions, examples, theorem statements, and proof coverage.
 
 **Tech Stack:** Lean 4.30.0, Lake, Lean standard library.
 
@@ -41,21 +41,38 @@
   - Replaced `by sorry` in theorem modules with trivial proofs of the current skeletal `True` statements.
   - Verified with `lake build GraphCoQLTests` and `lake build`.
 
+- [x] **Faithful definitions and theorem statements restored** (`bd1ebcc`, `af5975d`)
+  - Revisited definitions against `reference/GraphCoQL` and corrected fidelity gaps.
+  - Replaced skeletal theory propositions with faithful Lean statements matching the reference theorem intent.
+
+- [x] **Termination and proof obligations discharged** (`62dc4c6`, `f0171d6`)
+  - Removed unintended `partial def`s and termination placeholders.
+  - Proved the remaining GraphCoQL theory lemmas with no `sorry`, `admit`, or `axiom`.
+  - Verified with `lake build GraphCoQLTests`.
+
+- [x] **Remaining examples ported faithfully** (`5a085be`)
+  - Expanded `HPExample`, `GoodBoisExample`, `GraphQLJSExamples`, and `OtherExamples` from compact samples into reference-level example modules.
+  - Added executable conformance and response checks for the restored examples.
+  - Verified with `lake build GraphCoQLTests`.
+
 ## Current Audit
 
-Run:
+Current status as of the working tree after linter cleanup, based on `5a085be`:
 
 ```bash
-rg -n "sorry|admit|axiom|partial def" GraphCoQL GraphCoQLTests
+rg -n "sorry|admit|axiom|partial def|: True := by trivial" GraphCoQL GraphCoQLTests
+lake build GraphCoQLTests
+lake build
 ```
 
-Current known gaps:
+Result:
 
-- Example proof fields still use `sorry`.
-- Several executable recursive definitions still use `partial def`.
-- Theory modules preserve theorem names but not theorem propositions: most are currently skeletal `True` statements.
+- Placeholder scan has no matches.
+- `lake build GraphCoQLTests` passes without Lean linter warnings.
+- `lake build` passes.
+- The previous proof-script linter warnings in `QueryNormalFormLemmas` and `QuerySemanticsLemmas` have been cleaned up.
 
-## Remaining Tasks
+## Task History
 
 ### Task 1: Make Theorem Statements Faithful
 
@@ -224,7 +241,7 @@ Run: `lake build GraphCoQLTests`
 
 Expected: PASS.
 
-- [ ] **Step 2: Prove query auxiliary and conformance lemmas**
+- [x] **Step 2: Prove query auxiliary and conformance lemmas** (`0f4216c`, `0738b36`, `f0171d6`)
 
 Replace `sorry` in `QueryAuxLemmas.lean` and `QueryConformanceLemmas.lean`.
 
@@ -232,7 +249,7 @@ Run: `lake build GraphCoQLTests`
 
 Expected: PASS.
 
-- [ ] **Step 3: Prove normal-form lemmas**
+- [x] **Step 3: Prove normal-form lemmas** (`f0171d6`)
 
 Replace `sorry` in `QueryNormalFormLemmas.lean`.
 
@@ -240,7 +257,7 @@ Run: `lake build GraphCoQLTests`
 
 Expected: PASS.
 
-- [ ] **Step 4: Prove semantics lemmas**
+- [x] **Step 4: Prove semantics lemmas** (`f0171d6`)
 
 Replace `sorry` in `QuerySemanticsLemmas.lean`.
 
@@ -261,7 +278,7 @@ git commit -m "prove GraphCoQL theory"
 - Modify: `GraphCoQLTests/Core.lean`
 - Modify: any module still containing placeholders or unintended partial recursion.
 
-- [ ] **Step 1: Placeholder audit**
+- [x] **Step 1: Placeholder audit**
 
 Run:
 
@@ -269,9 +286,9 @@ Run:
 rg -n "sorry|admit|axiom|partial def|: True := by trivial" GraphCoQL GraphCoQLTests
 ```
 
-Expected: no output, except documented intentional choices.
+Observed: no output.
 
-- [ ] **Step 2: Full build**
+- [x] **Step 2: Full build**
 
 Run:
 
@@ -280,13 +297,18 @@ lake build GraphCoQLTests
 lake build
 ```
 
-Expected: both commands pass.
+Observed: both commands pass.
 
-- [ ] **Step 3: Final commit**
+- [x] **Step 3: Final proof and example commits**
 
-Commit any cleanup:
+Relevant commits:
 
 ```bash
-git add GraphCoQL GraphCoQLTests docs
-git commit -m "complete GraphCoQL Lean port"
+f0171d6 Discharge remaining GraphCoQL theory proofs
+5a085be Port remaining GraphCoQL examples
 ```
+
+## Open Polish
+
+- [x] Clean existing Lean linter warnings in `GraphCoQL/Theory/QueryNormalFormLemmas.lean` and `GraphCoQL/Theory/QuerySemanticsLemmas.lean`.
+  These were unused `simp` arguments, unnecessary `simpa`, and unused-variable warnings; the cleanup was proof-script only.

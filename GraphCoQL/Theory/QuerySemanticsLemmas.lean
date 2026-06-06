@@ -213,7 +213,7 @@ private theorem exec_cat_frags_func_go [BEq Scalar]
           cases hApply : Selection.doesFragmentTypeApply schema.schema node.type typeCondition
           · simp [GraphQLGraph.executeSelections, hApply, hRest]
           · simpa [GraphQLGraph.executeSelections, hApply, List.append_assoc] using hAppend
-termination_by left right => Selection.selectionsSize left
+termination_by left _ => Selection.selectionsSize left
 decreasing_by
   all_goals
     simp_wf
@@ -381,8 +381,7 @@ theorem exec_filter_no_repeat [BEq Scalar]
             · simpa [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
                 Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hlookup] using hRestAux
             · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-                Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hName, hlookup,
-                hTailActual]
+                Selection.responseName?, GraphQLGraph.executeSelections, hName, hlookup, hTailActual]
       | singleAliasedField alias fieldName args =>
           by_cases hfilter : alias = responseName
           · have hRest := exec_filter_no_repeat schema checkScalar coerce graph node responseName rest
@@ -426,8 +425,7 @@ theorem exec_filter_no_repeat [BEq Scalar]
             · simpa [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
                 Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hlookup] using hRestAux
             · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-                Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hName, hlookup,
-                hTailActual]
+                Selection.responseName?, GraphQLGraph.executeSelections, hName, hlookup, hTailActual]
       | nestedField fieldName args subselections =>
           by_cases hfilter : fieldName = responseName
           · have hRest := exec_filter_no_repeat schema checkScalar coerce graph node responseName rest
@@ -471,8 +469,7 @@ theorem exec_filter_no_repeat [BEq Scalar]
             · simpa [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
                 Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hlookup] using hRestAux
             · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-                Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hName, hlookup,
-                hTailActual]
+                Selection.responseName?, GraphQLGraph.executeSelections, hName, hlookup, hTailActual]
       | nestedAliasedField alias fieldName args subselections =>
           by_cases hfilter : alias = responseName
           · have hRest := exec_filter_no_repeat schema checkScalar coerce graph node responseName rest
@@ -516,8 +513,7 @@ theorem exec_filter_no_repeat [BEq Scalar]
             · simpa [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
                 Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hlookup] using hRestAux
             · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-                Selection.responseName?, GraphQLGraph.executeSelections, hfilter, hName, hlookup,
-                hTailActual]
+                Selection.responseName?, GraphQLGraph.executeSelections, hName, hlookup, hTailActual]
       | inlineFragment typeCondition subselections =>
           have hRest := exec_filter_no_repeat schema checkScalar coerce graph node responseName rest
           have hAppend :=
@@ -619,7 +615,7 @@ theorem response_no_any_of_all_bne [BEq Scalar]
         cases field with
         | mk restName restValue =>
             have hneq : restName ≠ responseName := hall.2 restName restValue hmem
-            simpa [hneq]
+            simp [hneq]
       have hrest := response_no_any_of_all_bne responseName rest hrestAll
       simp [hhead, hrest]
 
@@ -730,13 +726,11 @@ theorem exec_non_redundant [BEq Scalar]
                   cases hhead : (GraphQLGraph.neighborsWithLabel node { name := fieldName, args := args } graph.edges).head? with
                   | none =>
                       let response : ResponseValue Scalar := .leaf none
-                      have hHead : response.isNonRedundant = true := by
-                        simp [response, ResponseValue.isNonRedundant]
                       have hUnique : List.uniqueBy Prod.fst ((fieldName, response) :: tail) = true :=
                         response_unique_cons fieldName response tail hNoRepeat hTailParts.2
                       simp [GraphQLGraph.executeSelections, hlookup, htype, hhead,
                         ResponseValue.isNonRedundant, ResponseValue.fieldsAreNonRedundant,
-                        hHead, hTailParts.1, hUnique, fieldsWithName, merged, tail, response]
+                        hTailParts.1, hUnique, tail, response]
                   | some neighbor =>
                       let response : ResponseValue Scalar :=
                         .object (GraphQLGraph.executeSelections schema.schema checkScalar coerce graph neighbor merged)
@@ -750,13 +744,11 @@ theorem exec_non_redundant [BEq Scalar]
                               (GraphQLGraph.executeSelections schema.schema checkScalar coerce graph neighbor merged) =
                             true := by
                         simpa [ResponseValue.isNonRedundant] using hNeighbor
-                      have hHead : response.isNonRedundant = true := by
-                        simpa [response] using hNeighbor
                       have hUnique : List.uniqueBy Prod.fst ((fieldName, response) :: tail) = true :=
                         response_unique_cons fieldName response tail hNoRepeat hTailParts.2
                       simp [GraphQLGraph.executeSelections, hlookup, htype, hhead,
                         ResponseValue.isNonRedundant, ResponseValue.fieldsAreNonRedundant,
-                        hHead, hNeighborParts.1, hNeighborParts.2, hTailParts.1, hUnique,
+                        hNeighborParts.1, hNeighborParts.2, hTailParts.1, hUnique,
                         fieldsWithName, merged, tail, response]
               | list elemTy =>
                   let neighbors :=
@@ -778,8 +770,6 @@ theorem exec_non_redundant [BEq Scalar]
                         have hNeighbor :=
                           exec_non_redundant schema checkScalar coerce graph neighbor merged
                         simp [ResponseValue.valuesAreNonRedundant, hNeighbor, ihNeighbors]
-                  have hHead : response.isNonRedundant = true := by
-                    simp [response, ResponseValue.isNonRedundant, hValues, neighbors]
                   have hValuesActual :
                       ResponseValue.valuesAreNonRedundant
                         ((GraphQLGraph.neighborsWithLabel node { name := fieldName, args := args } graph.edges).map
@@ -795,7 +785,7 @@ theorem exec_non_redundant [BEq Scalar]
                     response_unique_cons fieldName response tail hNoRepeat hTailParts.2
                   simp [GraphQLGraph.executeSelections, hlookup, htype,
                     ResponseValue.isNonRedundant, ResponseValue.fieldsAreNonRedundant,
-                    hHead, hValuesActual, hTailParts.1, hUnique, fieldsWithName, merged, tail,
+                    hValuesActual, hTailParts.1, hUnique, fieldsWithName, merged, tail,
                     response, neighbors]
       | nestedAliasedField alias fieldName args subselections =>
           have hSkip := exec_non_redundant schema checkScalar coerce graph node rest
@@ -823,13 +813,11 @@ theorem exec_non_redundant [BEq Scalar]
                   cases hhead : (GraphQLGraph.neighborsWithLabel node { name := fieldName, args := args } graph.edges).head? with
                   | none =>
                       let response : ResponseValue Scalar := .leaf none
-                      have hHead : response.isNonRedundant = true := by
-                        simp [response, ResponseValue.isNonRedundant]
                       have hUnique : List.uniqueBy Prod.fst ((alias, response) :: tail) = true :=
                         response_unique_cons alias response tail hNoRepeat hTailParts.2
                       simp [GraphQLGraph.executeSelections, hlookup, htype, hhead,
                         ResponseValue.isNonRedundant, ResponseValue.fieldsAreNonRedundant,
-                        hHead, hTailParts.1, hUnique, fieldsWithName, merged, tail, response]
+                        hTailParts.1, hUnique, tail, response]
                   | some neighbor =>
                       let response : ResponseValue Scalar :=
                         .object (GraphQLGraph.executeSelections schema.schema checkScalar coerce graph neighbor merged)
@@ -843,13 +831,11 @@ theorem exec_non_redundant [BEq Scalar]
                               (GraphQLGraph.executeSelections schema.schema checkScalar coerce graph neighbor merged) =
                             true := by
                         simpa [ResponseValue.isNonRedundant] using hNeighbor
-                      have hHead : response.isNonRedundant = true := by
-                        simpa [response] using hNeighbor
                       have hUnique : List.uniqueBy Prod.fst ((alias, response) :: tail) = true :=
                         response_unique_cons alias response tail hNoRepeat hTailParts.2
                       simp [GraphQLGraph.executeSelections, hlookup, htype, hhead,
                         ResponseValue.isNonRedundant, ResponseValue.fieldsAreNonRedundant,
-                        hHead, hNeighborParts.1, hNeighborParts.2, hTailParts.1, hUnique,
+                        hNeighborParts.1, hNeighborParts.2, hTailParts.1, hUnique,
                         fieldsWithName, merged, tail, response]
               | list elemTy =>
                   let neighbors :=
@@ -871,8 +857,6 @@ theorem exec_non_redundant [BEq Scalar]
                         have hNeighbor :=
                           exec_non_redundant schema checkScalar coerce graph neighbor merged
                         simp [ResponseValue.valuesAreNonRedundant, hNeighbor, ihNeighbors]
-                  have hHead : response.isNonRedundant = true := by
-                    simp [response, ResponseValue.isNonRedundant, hValues, neighbors]
                   have hValuesActual :
                       ResponseValue.valuesAreNonRedundant
                         ((GraphQLGraph.neighborsWithLabel node { name := fieldName, args := args } graph.edges).map
@@ -888,7 +872,7 @@ theorem exec_non_redundant [BEq Scalar]
                     response_unique_cons alias response tail hNoRepeat hTailParts.2
                   simp [GraphQLGraph.executeSelections, hlookup, htype,
                     ResponseValue.isNonRedundant, ResponseValue.fieldsAreNonRedundant,
-                    hHead, hValuesActual, hTailParts.1, hUnique, fieldsWithName, merged, tail,
+                    hValuesActual, hTailParts.1, hUnique, fieldsWithName, merged, tail,
                     response, neighbors]
       | inlineFragment typeCondition subselections =>
           have hRest := exec_non_redundant schema checkScalar coerce graph node rest
@@ -1041,8 +1025,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                         (GraphQLGraph.neighborsWithLabel node label graph.graph.edges).head? with
                     | none =>
                         simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                          hObj, htype, hhead, hTailNorm, hFindNormNil, hRest, fieldsWithName,
-                          merged, label, Selection.mergeSelectionSets]
+                          htype, hhead, hTailNorm, hRest, label, Selection.mergeSelectionSets]
                     | some neighbor =>
                         have hNeighborMem :
                             neighbor ∈ GraphQLGraph.neighborsWithLabel node label graph.graph.edges := by
@@ -1052,7 +1035,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                           | cons head tail =>
                               simp [hs] at hhead
                               subst neighbor
-                              simp [hs]
+                              simp
                         have hNeighbor := hNeighborObject neighbor hNeighborMem
                         simpa [Selection.normalizeSelections, GraphQLGraph.executeSelections,
                           hlookup, hObjName, htype, hhead, hTailNorm, hFindNormNil, hRest,
@@ -1062,8 +1045,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                     have hObjList : schema.schema.isObjectType elemTy.name = true := by
                       simpa [htype, GType.name] using hObj
                     simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                      hObj, htype, hTailNorm, hFindNormNil, hRest, fieldsWithName, merged,
-                      label, Selection.mergeSelectionSets]
+                      htype, hTailNorm, hFindNormNil, hRest, Selection.mergeSelectionSets]
                     intro neighbor hmem
                     simpa [htype, GType.name, hObjList, fieldsWithName, merged,
                       Selection.mergeSelectionSets] using hNeighborObject neighbor hmem
@@ -1122,8 +1104,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                         (GraphQLGraph.neighborsWithLabel node label graph.graph.edges).head? with
                     | none =>
                         simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                          hObjFalse, htype, hhead, hTailNorm, hFindNormNil, hRest, fieldsWithName,
-                          merged, label, Selection.mergeSelectionSets]
+                          htype, hhead, hTailNorm, hRest, label, Selection.mergeSelectionSets]
                     | some neighbor =>
                         have hNeighborMem :
                             neighbor ∈ GraphQLGraph.neighborsWithLabel node label graph.graph.edges := by
@@ -1133,7 +1114,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                           | cons head tail =>
                               simp [hs] at hhead
                               subst neighbor
-                              simp [hs]
+                              simp
                         have hNeighbor := hNeighborInline neighbor hNeighborMem
                         simpa [Selection.normalizeSelections, GraphQLGraph.executeSelections,
                           hlookup, hObjNameFalse, htype, hhead, hTailNorm, hFindNormNil, hRest,
@@ -1143,8 +1124,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                     have hObjListFalse : schema.schema.isObjectType elemTy.name = false := by
                       simpa [htype, GType.name] using hObjFalse
                     simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                      hObjFalse, htype, hTailNorm, hFindNormNil, hRest, fieldsWithName, merged,
-                      label, Selection.mergeSelectionSets]
+                      htype, hTailNorm, hFindNormNil, hRest, Selection.mergeSelectionSets]
                     intro neighbor hmem
                     simpa [htype, GType.name, hObjListFalse, fieldsWithName, merged,
                       Selection.mergeSelectionSets] using hNeighborInline neighbor hmem
@@ -1208,8 +1188,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                         (GraphQLGraph.neighborsWithLabel node label graph.graph.edges).head? with
                     | none =>
                         simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                          hObj, htype, hhead, hTailNorm, hFindNormNil, hRest, fieldsWithName,
-                          merged, label, Selection.mergeSelectionSets]
+                          htype, hhead, hTailNorm, hRest, label, Selection.mergeSelectionSets]
                     | some neighbor =>
                         have hNeighborMem :
                             neighbor ∈ GraphQLGraph.neighborsWithLabel node label graph.graph.edges := by
@@ -1219,7 +1198,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                           | cons head tail =>
                               simp [hs] at hhead
                               subst neighbor
-                              simp [hs]
+                              simp
                         have hNeighbor := hNeighborObject neighbor hNeighborMem
                         simpa [Selection.normalizeSelections, GraphQLGraph.executeSelections,
                           hlookup, hObjName, htype, hhead, hTailNorm, hFindNormNil, hRest,
@@ -1229,8 +1208,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                     have hObjList : schema.schema.isObjectType elemTy.name = true := by
                       simpa [htype, GType.name] using hObj
                     simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                      hObj, htype, hTailNorm, hFindNormNil, hRest, fieldsWithName, merged,
-                      label, Selection.mergeSelectionSets]
+                      htype, hTailNorm, hFindNormNil, hRest, Selection.mergeSelectionSets]
                     intro neighbor hmem
                     simpa [htype, GType.name, hObjList, fieldsWithName, merged,
                       Selection.mergeSelectionSets] using hNeighborObject neighbor hmem
@@ -1289,8 +1267,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                         (GraphQLGraph.neighborsWithLabel node label graph.graph.edges).head? with
                     | none =>
                         simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                          hObjFalse, htype, hhead, hTailNorm, hFindNormNil, hRest, fieldsWithName,
-                          merged, label, Selection.mergeSelectionSets]
+                          htype, hhead, hTailNorm, hRest, label, Selection.mergeSelectionSets]
                     | some neighbor =>
                         have hNeighborMem :
                             neighbor ∈ GraphQLGraph.neighborsWithLabel node label graph.graph.edges := by
@@ -1300,7 +1277,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                           | cons head tail =>
                               simp [hs] at hhead
                               subst neighbor
-                              simp [hs]
+                              simp
                         have hNeighbor := hNeighborInline neighbor hNeighborMem
                         simpa [Selection.normalizeSelections, GraphQLGraph.executeSelections,
                           hlookup, hObjNameFalse, htype, hhead, hTailNorm, hFindNormNil, hRest,
@@ -1310,8 +1287,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
                     have hObjListFalse : schema.schema.isObjectType elemTy.name = false := by
                       simpa [htype, GType.name] using hObjFalse
                     simp [Selection.normalizeSelections, GraphQLGraph.executeSelections, hlookup,
-                      hObjFalse, htype, hTailNorm, hFindNormNil, hRest, fieldsWithName, merged,
-                      label, Selection.mergeSelectionSets]
+                      htype, hTailNorm, hFindNormNil, hRest, Selection.mergeSelectionSets]
                     intro neighbor hmem
                     simpa [htype, GType.name, hObjListFalse, fieldsWithName, merged,
                       Selection.mergeSelectionSets] using hNeighborInline neighbor hmem
@@ -1325,7 +1301,7 @@ private theorem normalize_selections_preserves_semantics_go [BEq Scalar]
           cases hApply : Selection.doesFragmentTypeApply schema.schema node.type typeCondition
           · simpa [Selection.normalizeSelections, GraphQLGraph.executeSelections, hApply] using hRest
           · simpa [Selection.normalizeSelections, GraphQLGraph.executeSelections, hApply] using hAppend
-termination_by node selections => Selection.selectionsSize selections
+termination_by _ selections => Selection.selectionsSize selections
 decreasing_by
   all_goals
     simp_wf
@@ -1405,7 +1381,7 @@ theorem exec2_cat [BEq Scalar]
           cases hApply : Selection.doesFragmentTypeApply schema.schema node.type typeCondition
           · simp [GraphQLGraph.simplExecuteSelections, hApply, ihRest]
           · simpa [GraphQLGraph.simplExecuteSelections, hApply, List.append_assoc] using ihAppend
-termination_by left right => Selection.selectionsSize left
+termination_by left _ => Selection.selectionsSize left
 decreasing_by
   all_goals
     simp_wf
@@ -1687,7 +1663,7 @@ private theorem exec_inv_inlines_nil_go [BEq Scalar]
           cases hApply : Selection.doesFragmentTypeApply schema.schema node.type typeCondition
           · simp [GraphQLGraph.executeSelections, hApply, hRest]
           · simpa [GraphQLGraph.executeSelections, hApply, List.append_assoc] using hAppend
-termination_by left right => Selection.selectionsSize left
+termination_by left _ => Selection.selectionsSize left
 decreasing_by
   all_goals
     simp_wf
@@ -1930,8 +1906,7 @@ private theorem exec_sel_eq_simpl_exec_go [BEq Scalar]
                       (GraphQLGraph.neighborsWithLabel node { name := fieldName, args := args } graph.edges).head? with
                   | none =>
                       simp [GraphQLGraph.executeSelections, GraphQLGraph.simplExecuteSelections,
-                        hlookup, htype, hhead, hFilter, hFindValid, hRestEq,
-                        Selection.mergeSelectionSets]
+                        hlookup, htype, hhead, hFilter, hRestEq]
                   | some neighbor =>
                       have hSubNeighbor := hSubEq neighbor
                       simp [GraphQLGraph.executeSelections, GraphQLGraph.simplExecuteSelections,
@@ -1993,8 +1968,7 @@ private theorem exec_sel_eq_simpl_exec_go [BEq Scalar]
                       (GraphQLGraph.neighborsWithLabel node { name := fieldName, args := args } graph.edges).head? with
                   | none =>
                       simp [GraphQLGraph.executeSelections, GraphQLGraph.simplExecuteSelections,
-                        hlookup, htype, hhead, hFilter, hFindValid, hRestEq,
-                        Selection.mergeSelectionSets]
+                        hlookup, htype, hhead, hFilter, hRestEq]
                   | some neighbor =>
                       have hSubNeighbor := hSubEq neighbor
                       simp [GraphQLGraph.executeSelections, GraphQLGraph.simplExecuteSelections,
