@@ -5,45 +5,288 @@ namespace GraphCoQL
 namespace Theory
 namespace QueryAuxLemmas
 
-theorem object_applies_to_itself : True := by trivial
-theorem object_diff_name_N_applies : True := by trivial
-theorem selections_size_sumn : True := by trivial
-theorem selections_size_cat : True := by trivial
-theorem selections_size_0_nil : True := by trivial
-theorem selections_size_aux_0_nil : True := by trivial
-theorem selections_size_aux_cat : True := by trivial
-theorem selections_size_aux_tr : True := by trivial
-theorem found_queries_leq_size : True := by trivial
-theorem found_valid_pairs_leq_size : True := by trivial
-theorem find_valid_fields_with_response_name_cat : True := by trivial
-theorem found_fields_leq_size : True := by trivial
-theorem found_pairs_with_response_name_leq : True := by trivial
-theorem find_map_inline_nil_func : True := by trivial
-theorem find_map_inline_nil : True := by trivial
-theorem find_filter_swap : True := by trivial
-theorem find_queries_filter_nil : True := by trivial
-theorem find_fields_filter_nil : True := by trivial
-theorem find_queries_subseq_find_fields : True := by trivial
-theorem find_queries_nil_if_find_fields_nil : True := by trivial
-theorem find_pairs_spec : True := by trivial
-theorem find_fragment_inlined_nil_func : True := by trivial
-theorem find_fragment_not_applies_is_nil : True := by trivial
-theorem filter_pairs_spec : True := by trivial
-theorem filter_fields_with_response_name_leq_size : True := by trivial
-theorem filter_pairs_with_response_name_leq : True := by trivial
-theorem filter_fields_with_response_name_cat : True := by trivial
-theorem filter_swap : True := by trivial
-theorem filter_filter_absorb : True := by trivial
-theorem filter_map_inline_func : True := by trivial
-theorem filter_map_inline : True := by trivial
-theorem filter_find_fields_nil_is_nil : True := by trivial
-theorem filter_preserves_inlines : True := by trivial
-theorem filter_preserves_fragment_not_applies : True := by trivial
-theorem filter_preserves_find_fields_nil : True := by trivial
-theorem filter_preserves_find_frags_nil : True := by trivial
-theorem merge_selection_sets_cat : True := by trivial
-theorem merged_selections_leq : True := by trivial
-theorem merge_pair_selections_leq : True := by trivial
+theorem object_applies_to_itself (schema : WfGraphQLSchema) (ty : Name) :
+    schema.schema.isObjectType ty = true ->
+      Selection.doesFragmentTypeApply schema.schema ty ty = true := by
+  sorry
+
+theorem object_diff_name_N_applies (schema : WfGraphQLSchema) (ty ty' : Name) :
+    schema.schema.isObjectType ty' = true ->
+      ty' != ty ->
+        Selection.doesFragmentTypeApply schema.schema ty ty' = false := by
+  sorry
+
+theorem selections_size_sumn (selections : List (Selection Scalar)) :
+    Selection.selectionsSize selections =
+      List.listSize Selection.selectionSize selections := by
+  sorry
+
+theorem selections_size_cat (left right : List (Selection Scalar)) :
+    Selection.selectionsSize (left ++ right) =
+      Selection.selectionsSize left + Selection.selectionsSize right := by
+  sorry
+
+theorem selections_size_0_nil (selections : List (Selection Scalar)) :
+    Selection.selectionsSize selections = 0 -> selections = [] := by
+  sorry
+
+theorem selections_size_aux_0_nil (scopedSelections : List (Name × Selection Scalar)) :
+    Selection.selectionsSizeAux scopedSelections = 0 -> scopedSelections = [] := by
+  sorry
+
+theorem selections_size_aux_cat
+    (left right : List (Name × Selection Scalar)) :
+    Selection.selectionsSizeAux (left ++ right) =
+      Selection.selectionsSizeAux left + Selection.selectionsSizeAux right := by
+  sorry
+
+theorem selections_size_aux_tr
+    (selections : List (Selection Scalar)) (typeScope : Name) (n : Nat) :
+    Selection.selectionsSize selections <= n ->
+      Selection.selectionsSizeAux (selections.map fun selection => (typeScope, selection)) <= n := by
+  sorry
+
+theorem found_queries_leq_size
+    (schema : WfGraphQLSchema) (responseName objectType : Name)
+    (selections : List (Selection Scalar)) :
+    Selection.selectionsSize
+        (Selection.findValidFieldsWithResponseName schema.schema responseName objectType selections)
+      <= Selection.selectionsSize selections := by
+  sorry
+
+theorem found_valid_pairs_leq_size
+    (schema : WfGraphQLSchema) (typeScope responseName : Name)
+    (scopedSelections : List (Name × Selection Scalar)) :
+    Selection.selectionsSizeAux
+        (Selection.findValidPairsWithResponseName schema.schema typeScope responseName scopedSelections)
+      <= Selection.selectionsSizeAux scopedSelections := by
+  sorry
+
+theorem find_valid_fields_with_response_name_cat
+    (schema : WfGraphQLSchema) (responseName typeScope : Name)
+    (left right : List (Selection Scalar)) :
+    Selection.findValidFieldsWithResponseName schema.schema responseName typeScope (left ++ right) =
+      Selection.findValidFieldsWithResponseName schema.schema responseName typeScope left
+        ++ Selection.findValidFieldsWithResponseName schema.schema responseName typeScope right := by
+  sorry
+
+theorem found_fields_leq_size
+    (responseName : Name) (selections : List (Selection Scalar)) :
+    Selection.selectionsSize (Selection.findFieldsWithResponseName responseName selections)
+      <= Selection.selectionsSize selections := by
+  sorry
+
+theorem found_pairs_with_response_name_leq
+    (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
+    Selection.selectionsSizeAux (Selection.findPairsWithResponseName responseName scopedSelections)
+      <= Selection.selectionsSizeAux scopedSelections := by
+  sorry
+
+theorem find_map_inline_nil_func
+    (schema : WfGraphQLSchema)
+    (f : Name -> List (Selection Scalar) -> List (Selection Scalar))
+    (responseName objectType : Name) (possibleTypes : List Name) (selections : List (Selection Scalar)) :
+    List.uniqueBy id possibleTypes = true ->
+      possibleTypes.all schema.schema.isObjectType = true ->
+        objectType ∉ possibleTypes ->
+          Selection.findValidFieldsWithResponseName schema.schema responseName objectType
+              (possibleTypes.map fun ty => Selection.inlineFragment ty (f ty selections)) = [] := by
+  sorry
+
+theorem find_map_inline_nil
+    (schema : WfGraphQLSchema) (responseName objectType : Name)
+    (possibleTypes : List Name) (selections : List (Selection Scalar)) :
+    List.uniqueBy id possibleTypes = true ->
+      possibleTypes.all schema.schema.isObjectType = true ->
+        objectType ∉ possibleTypes ->
+          Selection.findValidFieldsWithResponseName schema.schema responseName objectType
+              (possibleTypes.map fun ty => Selection.inlineFragment ty selections) = [] := by
+  sorry
+
+theorem find_filter_swap
+    (schema : WfGraphQLSchema) (responseName filteredName typeScope : Name)
+    (selections : List (Selection Scalar)) :
+    responseName != filteredName ->
+      Selection.findValidFieldsWithResponseName schema.schema responseName typeScope
+          (Selection.filterFieldsWithResponseName filteredName selections) =
+        Selection.findValidFieldsWithResponseName schema.schema responseName typeScope selections := by
+  sorry
+
+theorem find_queries_filter_nil
+    (schema : WfGraphQLSchema) (responseName typeScope : Name)
+    (selections : List (Selection Scalar)) :
+    Selection.findValidFieldsWithResponseName schema.schema responseName typeScope
+        (Selection.filterFieldsWithResponseName responseName selections) = [] := by
+  sorry
+
+theorem find_fields_filter_nil
+    (responseName : Name) (selections : List (Selection Scalar)) :
+    Selection.findFieldsWithResponseName responseName
+        (Selection.filterFieldsWithResponseName responseName selections) = [] := by
+  sorry
+
+theorem find_queries_subseq_find_fields
+    (schema : WfGraphQLSchema) (typeScope responseName : Name)
+    (selections : List (Selection Scalar)) :
+    ∀ selection,
+      selection ∈ Selection.findValidFieldsWithResponseName schema.schema responseName typeScope selections ->
+        selection ∈ Selection.findFieldsWithResponseName responseName selections := by
+  sorry
+
+theorem find_queries_nil_if_find_fields_nil
+    (schema : WfGraphQLSchema) (typeScope responseName : Name)
+    (selections : List (Selection Scalar)) :
+    Selection.findFieldsWithResponseName responseName selections = [] ->
+      Selection.findValidFieldsWithResponseName schema.schema responseName typeScope selections = [] := by
+  sorry
+
+theorem find_pairs_spec
+    (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
+    (Selection.findPairsWithResponseName responseName scopedSelections).map Prod.snd =
+      Selection.findFieldsWithResponseName responseName (scopedSelections.map Prod.snd) := by
+  sorry
+
+theorem find_fragment_inlined_nil_func
+    (typeCondition : Name) (possibleTypes : List Name)
+    (f : Name -> List (Selection Scalar) -> List (Selection Scalar))
+    (selections : List (Selection Scalar)) :
+    typeCondition ∉ possibleTypes ->
+      Selection.findFragmentWithTypeCondition typeCondition
+          (possibleTypes.map fun ty => Selection.inlineFragment ty (f ty selections)) = [] := by
+  sorry
+
+theorem find_fragment_not_applies_is_nil
+    (schema : WfGraphQLSchema) (responseName typeScope : Name)
+    (selections : List (Selection Scalar)) :
+    selections.all Selection.isInlineFragment = true ->
+      selections.all
+          (fun selection =>
+            match selection with
+            | Selection.inlineFragment typeCondition _ =>
+                !Selection.doesFragmentTypeApply schema.schema typeScope typeCondition
+            | _ => true) = true ->
+        Selection.findValidFieldsWithResponseName schema.schema responseName typeScope selections = [] := by
+  sorry
+
+theorem filter_pairs_spec
+    (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
+    (Selection.filterPairsWithResponseName responseName scopedSelections).map Prod.snd =
+      Selection.filterFieldsWithResponseName responseName (scopedSelections.map Prod.snd) := by
+  sorry
+
+theorem filter_fields_with_response_name_leq_size
+    (responseName : Name) (selections : List (Selection Scalar)) :
+    Selection.selectionsSize (Selection.filterFieldsWithResponseName responseName selections)
+      <= Selection.selectionsSize selections := by
+  sorry
+
+theorem filter_pairs_with_response_name_leq
+    (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
+    Selection.selectionsSizeAux (Selection.filterPairsWithResponseName responseName scopedSelections)
+      <= Selection.selectionsSizeAux scopedSelections := by
+  sorry
+
+theorem filter_fields_with_response_name_cat
+    (responseName : Name) (left right : List (Selection Scalar)) :
+    Selection.filterFieldsWithResponseName responseName (left ++ right) =
+      Selection.filterFieldsWithResponseName responseName left
+        ++ Selection.filterFieldsWithResponseName responseName right := by
+  sorry
+
+theorem filter_swap
+    (responseName1 responseName2 : Name) (selections : List (Selection Scalar)) :
+    Selection.filterFieldsWithResponseName responseName1
+        (Selection.filterFieldsWithResponseName responseName2 selections) =
+      Selection.filterFieldsWithResponseName responseName2
+        (Selection.filterFieldsWithResponseName responseName1 selections) := by
+  sorry
+
+theorem filter_filter_absorb
+    (responseName : Name) (selections : List (Selection Scalar)) :
+    Selection.filterFieldsWithResponseName responseName
+        (Selection.filterFieldsWithResponseName responseName selections) =
+      Selection.filterFieldsWithResponseName responseName selections := by
+  sorry
+
+theorem filter_map_inline_func
+    (f : Name -> List (Selection Scalar) -> List (Selection Scalar))
+    (responseName : Name) (selections : List (Selection Scalar)) (possibleTypes : List Name) :
+    Selection.filterFieldsWithResponseName responseName
+        (possibleTypes.map fun ty => Selection.inlineFragment ty (f ty selections)) =
+      possibleTypes.map fun ty =>
+        Selection.inlineFragment ty
+          (Selection.filterFieldsWithResponseName responseName (f ty selections)) := by
+  sorry
+
+theorem filter_map_inline
+    (responseName : Name) (selections : List (Selection Scalar)) (possibleTypes : List Name) :
+    Selection.filterFieldsWithResponseName responseName
+        (possibleTypes.map fun ty => Selection.inlineFragment ty selections) =
+      possibleTypes.map fun ty =>
+        Selection.inlineFragment ty
+          (Selection.filterFieldsWithResponseName responseName selections) := by
+  sorry
+
+theorem filter_find_fields_nil_is_nil
+    (responseName : Name) (selections : List (Selection Scalar)) :
+    selections.all Selection.isField = true ->
+      Selection.findFieldsWithResponseName responseName selections = [] ->
+        Selection.filterFieldsWithResponseName responseName selections = selections := by
+  sorry
+
+theorem filter_preserves_inlines
+    (responseName : Name) (selections : List (Selection Scalar)) :
+    selections.all Selection.isInlineFragment = true ->
+      (Selection.filterFieldsWithResponseName responseName selections).all Selection.isInlineFragment = true := by
+  sorry
+
+theorem filter_preserves_fragment_not_applies
+    (schema : WfGraphQLSchema) (typeScope responseName : Name)
+    (selections : List (Selection Scalar)) :
+    selections.all
+        (fun selection =>
+          match selection with
+          | Selection.inlineFragment typeCondition _ =>
+              !Selection.doesFragmentTypeApply schema.schema typeScope typeCondition
+          | _ => true) = true ->
+      (Selection.filterFieldsWithResponseName responseName selections).all
+        (fun selection =>
+          match selection with
+          | Selection.inlineFragment typeCondition _ =>
+              !Selection.doesFragmentTypeApply schema.schema typeScope typeCondition
+          | _ => true) = true := by
+  sorry
+
+theorem filter_preserves_find_fields_nil
+    (responseName1 responseName2 : Name) (selections : List (Selection Scalar)) :
+    Selection.findFieldsWithResponseName responseName1 selections = [] ->
+      Selection.findFieldsWithResponseName responseName1
+        (Selection.filterFieldsWithResponseName responseName2 selections) = [] := by
+  sorry
+
+theorem filter_preserves_find_frags_nil
+    (responseName typeCondition : Name) (selections : List (Selection Scalar)) :
+    Selection.findFragmentWithTypeCondition typeCondition selections = [] ->
+      Selection.findFragmentWithTypeCondition typeCondition
+        (Selection.filterFieldsWithResponseName responseName selections) = [] := by
+  sorry
+
+theorem merge_selection_sets_cat
+    (left right : List (Selection Scalar)) :
+    Selection.mergeSelectionSets (left ++ right) =
+      Selection.mergeSelectionSets left ++ Selection.mergeSelectionSets right := by
+  sorry
+
+theorem merged_selections_leq (selections : List (Selection Scalar)) :
+    Selection.selectionsSize (Selection.mergeSelectionSets selections)
+      <= Selection.selectionsSize selections := by
+  sorry
+
+theorem merge_pair_selections_leq
+    (schema : WfGraphQLSchema) (scopedSelections : List (Name × Selection Scalar)) :
+    Selection.selectionsSizeAux (Selection.mergePairsSelectionSets schema.schema scopedSelections)
+      <= Selection.selectionsSizeAux scopedSelections := by
+  sorry
 
 end QueryAuxLemmas
 end Theory
