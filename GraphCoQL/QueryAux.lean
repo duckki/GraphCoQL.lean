@@ -64,6 +64,9 @@ def selectionSize : Selection Scalar -> Nat
 def selectionsSize (selections : List (Selection Scalar)) : Nat :=
   List.listSize selectionSize selections
 
+def selectionsSizeAux (scopedSelections : List (Name × Selection Scalar)) : Nat :=
+  selectionsSize (scopedSelections.map Prod.snd)
+
 def haveSameName [BEq Scalar] (left right : Selection Scalar) : Bool :=
   match left.name?, right.name? with
   | some l, some r => l == r
@@ -75,7 +78,10 @@ def haveSameArguments [BEq Scalar] (left right : Selection Scalar) : Bool :=
   | _, _ => false
 
 def equivalent [BEq Scalar] (left right : Selection Scalar) : Bool :=
-  haveSameName left right && haveSameArguments left right
+  ((left.isSimpleFieldSelection && right.isSimpleFieldSelection)
+      || (left.isNestedFieldSelection && right.isNestedFieldSelection))
+    && haveSameName left right
+    && haveSameArguments left right
 
 def doesFragmentTypeApply (schema : GraphQLSchema) (objectType fragmentType : Name) : Bool :=
   (objectType == fragmentType)
@@ -87,23 +93,113 @@ def isFragmentSpreadPossible (schema : GraphQLSchema) (parentType fragmentType :
     (schema.getPossibleTypes fragmentType).any fun fragmentPossible =>
       parentPossible == fragmentPossible
 
-def findFieldsWithResponseName (responseName : Name) : List (Selection Scalar) -> List (Selection Scalar)
+partial def findValidFieldsWithResponseName
+    (schema : GraphQLSchema) (responseName objectType : Name) : List (Selection Scalar) -> List (Selection Scalar)
   | [] => []
+  | inlineFragment typeCondition selections :: rest =>
+      if doesFragmentTypeApply schema objectType typeCondition then
+        findValidFieldsWithResponseName schema responseName objectType selections
+          ++ findValidFieldsWithResponseName schema responseName objectType rest
+      else
+        findValidFieldsWithResponseName schema responseName objectType rest
+  | selection :: rest =>
+      let tail := findValidFieldsWithResponseName schema responseName objectType rest
+      match selection.responseName? with
+      | some rname => if rname == responseName then selection :: tail else tail
+      | none => tail
+
+partial def findValidPairsWithResponseName
+    (schema : GraphQLSchema) (typeScope responseName : Name) :
+    List (Name × Selection Scalar) -> List (Name × Selection Scalar)
+  | [] => []
+  | (_, inlineFragment typeCondition selections) :: rest =>
+      if doesFragmentTypeApply schema typeScope typeCondition then
+        findValidPairsWithResponseName schema typeCondition responseName
+            (selections.map fun selection => (typeCondition, selection))
+          ++ findValidPairsWithResponseName schema typeScope responseName rest
+      else
+        findValidPairsWithResponseName schema typeScope responseName rest
+  | (ty, selection) :: rest =>
+      let tail := findValidPairsWithResponseName schema typeScope responseName rest
+      match selection.responseName? with
+      | some rname => if rname == responseName then (ty, selection) :: tail else tail
+      | none => tail
+
+partial def findFieldsWithResponseName (responseName : Name) : List (Selection Scalar) -> List (Selection Scalar)
+  | [] => []
+  | inlineFragment _ selections :: rest =>
+      findFieldsWithResponseName responseName selections ++ findFieldsWithResponseName responseName rest
   | selection :: rest =>
       let tail := findFieldsWithResponseName responseName rest
       match selection.responseName? with
       | some rname => if rname == responseName then selection :: tail else tail
       | none => tail
 
+partial def findPairsWithResponseName
+    (responseName : Name) : List (Name × Selection Scalar) -> List (Name × Selection Scalar)
+  | [] => []
+  | (_, inlineFragment typeCondition selections) :: rest =>
+      findPairsWithResponseName responseName (selections.map fun selection => (typeCondition, selection))
+        ++ findPairsWithResponseName responseName rest
+  | (ty, selection) :: rest =>
+      let tail := findPairsWithResponseName responseName rest
+      match selection.responseName? with
+      | some rname => if rname == responseName then (ty, selection) :: tail else tail
+      | none => tail
+
+def findFragmentWithTypeCondition (typeCondition : Name) : List (Selection Scalar) -> List (Selection Scalar)
+  | [] => []
+  | inlineFragment condition selections :: rest =>
+      if condition == typeCondition then
+        inlineFragment condition selections :: findFragmentWithTypeCondition typeCondition rest
+      else
+        findFragmentWithTypeCondition typeCondition rest
+  | _ :: rest => findFragmentWithTypeCondition typeCondition rest
+
 def filterFieldsWithResponseName (responseName : Name) (selections : List (Selection Scalar)) :
     List (Selection Scalar) :=
-  selections.filter fun selection =>
-    match selection.responseName? with
-    | some rname => rname == responseName
-    | none => false
+  let rec loop : List (Selection Scalar) -> List (Selection Scalar)
+    | [] => []
+    | inlineFragment typeCondition subselections :: rest =>
+        inlineFragment typeCondition (loop subselections) :: loop rest
+    | selection :: rest =>
+        match selection.responseName? with
+        | some rname => if rname != responseName then selection :: loop rest else loop rest
+        | none => loop rest
+  loop selections
+
+def filterPairsWithResponseName
+    (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
+    List (Name × Selection Scalar) :=
+  let rec loop : List (Name × Selection Scalar) -> List (Name × Selection Scalar)
+    | [] => []
+    | (ty, inlineFragment typeCondition subselections) :: rest =>
+        (ty, inlineFragment typeCondition (filterFieldsWithResponseName responseName subselections)) :: loop rest
+    | (ty, selection) :: rest =>
+        match selection.responseName? with
+        | some rname => if rname != responseName then (ty, selection) :: loop rest else loop rest
+        | none => loop rest
+  loop scopedSelections
 
 def mergeSelectionSets (selections : List (Selection Scalar)) : List (Selection Scalar) :=
   selections.flatMap subselections
+
+def mergePairsSelectionSets
+    (schema : GraphQLSchema) : List (Name × Selection Scalar) -> List (Name × Selection Scalar)
+  | [] => []
+  | (ty, nestedField fieldName _ selections) :: rest =>
+      let mergedRest := mergePairsSelectionSets schema rest
+      match schema.lookupFieldInType ty fieldName with
+      | some field => selections.map (fun selection => (field.type.name, selection)) ++ mergedRest
+      | none => mergedRest
+  | (ty, nestedAliasedField _ fieldName _ selections) :: rest =>
+      let mergedRest := mergePairsSelectionSets schema rest
+      match schema.lookupFieldInType ty fieldName with
+      | some field => selections.map (fun selection => (field.type.name, selection)) ++ mergedRest
+      | none => mergedRest
+  | (_, inlineFragment typeCondition selections) :: rest =>
+      selections.map (fun selection => (typeCondition, selection)) ++ mergePairsSelectionSets schema rest
+  | _ :: rest => mergePairsSelectionSets schema rest
 
 end Selection
 
