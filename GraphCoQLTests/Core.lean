@@ -49,6 +49,9 @@ def checkScalarType (schema : GraphQLSchema) (typeName : Name) (value : TestScal
 
 def coerceScalar : TestScalar -> TestScalar := id
 
+def sampleWfSchema : WfGraphQLSchema :=
+  { schema := sampleSchema, isWf := by native_decide }
+
 def nameLabel : Label TestScalar := { name := "name", args := [] }
 
 def heroLabel : Label TestScalar := { name := "hero", args := [] }
@@ -62,6 +65,9 @@ def heroNode : Node TestScalar :=
 def sampleGraph : GraphQLGraph TestScalar :=
   { root := rootNode
     edges := [(rootNode, heroLabel, heroNode)] }
+
+def sampleConformedGraph : GraphQLGraph.ConformedGraph sampleWfSchema checkScalarType :=
+  { graph := sampleGraph, conforms := by native_decide }
 
 def heroQuery : Query TestScalar :=
   { name := some "HeroName"
@@ -127,10 +133,22 @@ def duplicateEdgeGraph : GraphQLGraph TestScalar :=
 #guard Selection.findFieldsWithResponseName "mainHero" heroQuery.selectionSet == heroQuery.selectionSet
 #guard Selection.filterFieldsWithResponseName "mainHero" heroQuery.selectionSet == []
 #guard Selection.mergeSelectionSets heroQuery.selectionSet == [Selection.singleField "name" []]
+#guard heroQuery.size == Selection.selectionsSize heroQuery.selectionSet
+#guard Selection.selectionPermEq
+  (Selection.singleField "hero"
+    [ ("episode", Value.scalar (TestScalar.string "NEWHOPE"))
+    , ("unused", Value.scalar (TestScalar.int 1))
+    ])
+  (Selection.singleField "hero"
+    [ ("unused", Value.scalar (TestScalar.int 1))
+    , ("episode", Value.scalar (TestScalar.string "NEWHOPE"))
+    ])
 #guard GraphQLGraph.neighborsWithLabel rootNode heroLabel sampleGraph.edges == [heroNode]
 #guard ResponseValue.isNonRedundant
   (ResponseValue.object [("hero", ResponseValue.leaf (none : Option TestScalar))])
 #guard GraphQLGraph.executeQuery sampleSchema checkScalar coerceScalar sampleGraph heroQuery ==
   [("mainHero", ResponseValue.object [("name", ResponseValue.leaf (some (.string "Leia")))])]
+#guard GraphQLGraph.executeConformedQuery sampleWfSchema checkScalarType coerceScalar sampleConformedGraph heroQuery ==
+  GraphQLGraph.executeQuery sampleSchema checkScalar coerceScalar sampleGraph heroQuery
 
 end GraphCoQLTests

@@ -31,6 +31,22 @@ def undup [BEq α] : List α -> List α :=
           x :: loop (x :: seen) xs
   loop []
 
+def eraseFirst? [BEq α] (x : α) : List α -> Option (List α)
+  | [] => none
+  | y :: ys =>
+      if y == x then
+        some ys
+      else
+        (eraseFirst? x ys).map fun rest => y :: rest
+
+def permEq [BEq α] : List α -> List α -> Bool
+  | [], [] => true
+  | [], _ :: _ => false
+  | x :: xs, ys =>
+      match eraseFirst? x ys with
+      | some ys' => permEq xs ys'
+      | none => false
+
 def containsBy [BEq β] (f : α -> β) (key : β) (xs : List α) : Bool :=
   xs.any fun x => f x == key
 

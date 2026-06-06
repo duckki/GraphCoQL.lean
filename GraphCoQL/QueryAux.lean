@@ -56,6 +56,30 @@ def isNestedFieldSelection : Selection Scalar -> Bool
 
 mutual
 
+def selectionPermEq [BEq Scalar] : Selection Scalar -> Selection Scalar -> Bool
+  | singleField leftName leftArgs, singleField rightName rightArgs =>
+      leftName == rightName && List.permEq leftArgs rightArgs
+  | singleAliasedField leftAlias leftName leftArgs, singleAliasedField rightAlias rightName rightArgs =>
+      leftAlias == rightAlias && leftName == rightName && List.permEq leftArgs rightArgs
+  | nestedField leftName leftArgs leftSelections, nestedField rightName rightArgs rightSelections =>
+      leftName == rightName && List.permEq leftArgs rightArgs && selectionsPermEq leftSelections rightSelections
+  | nestedAliasedField leftAlias leftName leftArgs leftSelections,
+      nestedAliasedField rightAlias rightName rightArgs rightSelections =>
+      leftAlias == rightAlias && leftName == rightName && List.permEq leftArgs rightArgs
+        && selectionsPermEq leftSelections rightSelections
+  | inlineFragment leftType leftSelections, inlineFragment rightType rightSelections =>
+      leftType == rightType && selectionsPermEq leftSelections rightSelections
+  | _, _ => false
+
+def selectionsPermEq [BEq Scalar] : List (Selection Scalar) -> List (Selection Scalar) -> Bool
+  | [], [] => true
+  | left :: lefts, right :: rights => selectionPermEq left right && selectionsPermEq lefts rights
+  | _, _ => false
+
+end
+
+mutual
+
 def selectionSize : Selection Scalar -> Nat
   | singleField _ _ => 1
   | singleAliasedField _ _ _ => 1
@@ -225,7 +249,7 @@ end Selection
 namespace Query
 
 def size (query : Query Scalar) : Nat :=
-  Selection.selectionsSize query.selectionSet + 1
+  Selection.selectionsSize query.selectionSet
 
 end Query
 

@@ -158,11 +158,37 @@ def executeQuery {Scalar : Type u} [BEq Scalar]
     GraphQLResponse Scalar :=
   executeSelections schema checkScalar coerce graph graph.root query.selectionSet
 
+def executeConformedSelections {Scalar : Type u} [BEq Scalar]
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
+    (coerce : Scalar -> Scalar) (graph : GraphQLGraph.ConformedGraph schema checkScalar)
+    (node : Node Scalar) (selections : List (Selection Scalar)) :
+    GraphQLResponse Scalar :=
+  executeSelections schema.schema checkScalar coerce graph.graph node selections
+
+def executeConformedQuery {Scalar : Type u} [BEq Scalar]
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
+    (coerce : Scalar -> Scalar) (graph : GraphQLGraph.ConformedGraph schema checkScalar)
+    (query : Query Scalar) : GraphQLResponse Scalar :=
+  executeQuery schema.schema checkScalar coerce graph.graph query
+
 def simplExecuteQuery {Scalar : Type u} [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (coerce : Scalar -> Scalar) (graph : GraphQLGraph Scalar) (query : Query Scalar) :
     GraphQLResponse Scalar :=
   simplExecuteSelections schema checkScalar coerce graph graph.root query.selectionSet
+
+def simplExecuteConformedSelections {Scalar : Type u} [BEq Scalar]
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
+    (coerce : Scalar -> Scalar) (graph : GraphQLGraph.ConformedGraph schema checkScalar)
+    (node : Node Scalar) (selections : List (Selection Scalar)) :
+    GraphQLResponse Scalar :=
+  simplExecuteSelections schema.schema checkScalar coerce graph.graph node selections
+
+def simplExecuteConformedQuery {Scalar : Type u} [BEq Scalar]
+    (schema : WfGraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
+    (coerce : Scalar -> Scalar) (graph : GraphQLGraph.ConformedGraph schema checkScalar)
+    (query : Query Scalar) : GraphQLResponse Scalar :=
+  simplExecuteQuery schema.schema checkScalar coerce graph.graph query
 
 end GraphQLGraph
 
