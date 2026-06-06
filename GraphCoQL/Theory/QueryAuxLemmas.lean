@@ -8,43 +8,96 @@ namespace QueryAuxLemmas
 theorem object_applies_to_itself (schema : WfGraphQLSchema) (ty : Name) :
     schema.schema.isObjectType ty = true ->
       Selection.doesFragmentTypeApply schema.schema ty ty = true := by
-  sorry
+  intro hobj
+  rw [SchemaLemmas.is_object_type_wfP schema ty] at hobj
+  rcases hobj with ⟨interfaces, fields, hlookup⟩
+  simp [Selection.doesFragmentTypeApply, hlookup]
 
 theorem object_diff_name_N_applies (schema : WfGraphQLSchema) (ty ty' : Name) :
     schema.schema.isObjectType ty' = true ->
       ty' != ty ->
         Selection.doesFragmentTypeApply schema.schema ty ty' = false := by
-  sorry
+  intro hobj hne
+  rw [SchemaLemmas.is_object_type_wfP schema ty'] at hobj
+  rcases hobj with ⟨interfaces, fields, hlookupFrag⟩
+  unfold Selection.doesFragmentTypeApply
+  cases hlookupObj : schema.schema.lookupType ty with
+  | none =>
+      simp
+  | some tdef =>
+      cases tdef with
+      | object name objectInterfaces objectFields =>
+          have hname := SchemaLemmas.lookup_type_name_wf
+            schema.schema ty (.object name objectInterfaces objectFields) hlookupObj
+          have hname' : ty = name := by simpa [TypeDefinition.name] using hname
+          subst name
+          have hne' : ty ≠ ty' := by
+            intro heq
+            subst ty
+            simp at hne
+          simp [hlookupFrag, hne']
+      | scalar name =>
+          simp
+      | interface name fields =>
+          simp
+      | union name members =>
+          simp
+      | enum name members =>
+          simp
 
 theorem selections_size_sumn (selections : List (Selection Scalar)) :
     Selection.selectionsSize selections =
       List.listSize Selection.selectionSize selections := by
-  sorry
+  induction selections with
+  | nil =>
+      simp [Selection.selectionsSize, List.listSize]
+  | cons selection rest ih =>
+      simp [Selection.selectionsSize, List.listSize, ih]
 
 theorem selections_size_cat (left right : List (Selection Scalar)) :
     Selection.selectionsSize (left ++ right) =
       Selection.selectionsSize left + Selection.selectionsSize right := by
-  sorry
+  induction left with
+  | nil =>
+      simp [Selection.selectionsSize]
+  | cons selection rest ih =>
+      simp [Selection.selectionsSize, ih, Nat.add_assoc]
 
 theorem selections_size_0_nil (selections : List (Selection Scalar)) :
     Selection.selectionsSize selections = 0 -> selections = [] := by
-  sorry
+  cases selections with
+  | nil =>
+      intro _
+      rfl
+  | cons selection rest =>
+      intro h
+      cases selection <;> simp [Selection.selectionsSize, Selection.selectionSize] at h
 
 theorem selections_size_aux_0_nil (scopedSelections : List (Name × Selection Scalar)) :
     Selection.selectionsSizeAux scopedSelections = 0 -> scopedSelections = [] := by
-  sorry
+  intro h
+  unfold Selection.selectionsSizeAux at h
+  have hmap : scopedSelections.map Prod.snd = [] :=
+    selections_size_0_nil (scopedSelections.map Prod.snd) h
+  cases scopedSelections with
+  | nil =>
+      rfl
+  | cons head tail =>
+      simp at hmap
 
 theorem selections_size_aux_cat
     (left right : List (Name × Selection Scalar)) :
     Selection.selectionsSizeAux (left ++ right) =
       Selection.selectionsSizeAux left + Selection.selectionsSizeAux right := by
-  sorry
+  unfold Selection.selectionsSizeAux
+  simp [List.map_append, selections_size_cat]
 
 theorem selections_size_aux_tr
     (selections : List (Selection Scalar)) (typeScope : Name) (n : Nat) :
-    Selection.selectionsSize selections <= n ->
+  Selection.selectionsSize selections <= n ->
       Selection.selectionsSizeAux (selections.map fun selection => (typeScope, selection)) <= n := by
-  sorry
+  intro hle
+  simpa [Selection.selectionsSizeAux, Function.comp_def] using hle
 
 theorem found_queries_leq_size
     (schema : WfGraphQLSchema) (responseName objectType : Name)
