@@ -93,8 +93,24 @@ def selectionsSize : List (Selection Scalar) -> Nat
 
 end
 
+theorem selectionSize_pos (selection : Selection Scalar) :
+    0 < selectionSize selection := by
+  cases selection <;> simp [selectionSize]
+
+theorem selectionsSize_inline_lt_cons
+    (typeCondition : Name) (selections rest : List (Selection Scalar)) :
+    selectionsSize selections < selectionsSize (inlineFragment typeCondition selections :: rest) := by
+  simp [selectionsSize, selectionSize, Nat.add_assoc]
+  simpa [Nat.add_comm] using Nat.succ_pos (selectionsSize rest)
+
 def selectionsSizeAux (scopedSelections : List (Name × Selection Scalar)) : Nat :=
   selectionsSize (scopedSelections.map Prod.snd)
+
+theorem selectionsSizeAux_scoped_map
+    (typeScope : Name) (selections : List (Selection Scalar)) :
+    selectionsSizeAux (selections.map fun selection => (typeScope, selection)) =
+      selectionsSize selections := by
+  simp [selectionsSizeAux, Function.comp_def]
 
 def haveSameName [BEq Scalar] (left right : Selection Scalar) : Bool :=
   match left.name?, right.name? with
@@ -140,7 +156,11 @@ def findValidFieldsWithResponseName
       | none => tail
 termination_by selections => selectionsSize selections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    simp [selectionSize, selectionsSize]
+    try exact selectionSize_pos _
+    try exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_add_right _ _)
 
 def findValidPairsWithResponseName
     (schema : GraphQLSchema) (typeScope responseName : Name) :
@@ -160,7 +180,11 @@ def findValidPairsWithResponseName
       | none => tail
 termination_by scopedSelections => selectionsSizeAux scopedSelections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    simp [selectionSize, selectionsSize, selectionsSizeAux, Function.comp_def]
+    try exact selectionSize_pos _
+    try exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_add_right _ _)
 
 def findFieldsWithResponseName (responseName : Name) : List (Selection Scalar) -> List (Selection Scalar)
   | [] => []
@@ -173,7 +197,11 @@ def findFieldsWithResponseName (responseName : Name) : List (Selection Scalar) -
       | none => tail
 termination_by selections => selectionsSize selections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    simp [selectionSize, selectionsSize]
+    try exact selectionSize_pos _
+    try exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_add_right _ _)
 
 def findPairsWithResponseName
     (responseName : Name) : List (Name × Selection Scalar) -> List (Name × Selection Scalar)
@@ -188,7 +216,11 @@ def findPairsWithResponseName
       | none => tail
 termination_by scopedSelections => selectionsSizeAux scopedSelections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    simp [selectionSize, selectionsSize, selectionsSizeAux, Function.comp_def]
+    try exact selectionSize_pos _
+    try exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_add_right _ _)
 
 def findFragmentWithTypeCondition (typeCondition : Name) : List (Selection Scalar) -> List (Selection Scalar)
   | [] => []

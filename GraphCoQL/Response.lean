@@ -19,7 +19,21 @@ def size : ResponseValue Scalar -> Nat
   | array values => values.foldl (fun acc value => acc + size value) 1
 termination_by value => value
 decreasing_by
-  all_goals sorry
+  · simp_wf
+    rename_i hmem
+    cases field with
+    | mk name value =>
+        have hpair : sizeOf value < sizeOf (name, value) := by
+          simp
+          simpa [Nat.add_comm] using Nat.succ_pos (sizeOf name)
+        exact Nat.lt_trans hpair
+          (by
+            simpa [Nat.add_comm] using
+              Nat.lt_trans (List.sizeOf_lt_of_mem hmem) (Nat.lt_succ_self (sizeOf fields)))
+  · simp_wf
+    rename_i hmem
+    simpa [Nat.add_comm] using
+      Nat.lt_trans (List.sizeOf_lt_of_mem hmem) (Nat.lt_succ_self (sizeOf values))
 
 def isNonRedundant : ResponseValue Scalar -> Bool
   | leaf _ => true
