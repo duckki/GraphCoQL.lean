@@ -154,7 +154,8 @@ theorem find_map_inline_nil
         objectType ∉ possibleTypes ->
           Selection.findValidFieldsWithResponseName schema.schema responseName objectType
               (possibleTypes.map fun ty => Selection.inlineFragment ty selections) = [] := by
-  sorry
+  exact find_map_inline_nil_func schema (fun _ selections => selections) responseName objectType
+    possibleTypes selections
 
 theorem find_filter_swap
     (schema : WfGraphQLSchema) (responseName filteredName typeScope : Name)
@@ -235,7 +236,17 @@ theorem filter_pairs_spec
     (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
     (Selection.filterPairsWithResponseName responseName scopedSelections).map Prod.snd =
       Selection.filterFieldsWithResponseName responseName (scopedSelections.map Prod.snd) := by
-  sorry
+  unfold Selection.filterPairsWithResponseName Selection.filterFieldsWithResponseName
+  induction scopedSelections with
+  | nil =>
+      simp [Selection.filterPairsWithResponseName.loop, Selection.filterFieldsWithResponseNameAux]
+  | cons scopedSelection rest ih =>
+      rcases scopedSelection with ⟨ty, selection⟩
+      cases selection <;>
+        simp [Selection.filterPairsWithResponseName.loop,
+          Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+          Selection.responseName?, ih] <;>
+        try split <;> simp [ih]
 
 theorem filter_fields_with_response_name_leq_size
     (responseName : Name) (selections : List (Selection Scalar)) :
@@ -331,7 +342,28 @@ theorem filter_preserves_inlines
     (responseName : Name) (selections : List (Selection Scalar)) :
     selections.all Selection.isInlineFragment = true ->
       (Selection.filterFieldsWithResponseName responseName selections).all Selection.isInlineFragment = true := by
-  sorry
+  induction selections with
+  | nil =>
+      intro _
+      simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux]
+  | cons selection rest ih =>
+      intro hall
+      cases selection with
+      | singleField name args =>
+          simp [Selection.isInlineFragment] at hall
+      | singleAliasedField alias name args =>
+          simp [Selection.isInlineFragment] at hall
+      | nestedField name args subselections =>
+          simp [Selection.isInlineFragment] at hall
+      | nestedAliasedField alias name args subselections =>
+          simp [Selection.isInlineFragment] at hall
+      | inlineFragment typeCondition subselections =>
+          simp [Selection.isInlineFragment] at hall
+          have hrest : rest.all Selection.isInlineFragment = true := by
+            simpa [List.all_eq_true] using hall
+          have hfiltered := ih hrest
+          simpa [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+            Selection.isInlineFragment, List.all_eq_true] using hfiltered
 
 theorem filter_preserves_fragment_not_applies
     (schema : WfGraphQLSchema) (typeScope responseName : Name)
@@ -348,7 +380,59 @@ theorem filter_preserves_fragment_not_applies
           | Selection.inlineFragment typeCondition _ =>
               !Selection.doesFragmentTypeApply schema.schema typeScope typeCondition
           | _ => true) = true := by
-  sorry
+  let p : Selection Scalar -> Bool := fun selection =>
+    match selection with
+    | Selection.inlineFragment typeCondition _ =>
+        !Selection.doesFragmentTypeApply schema.schema typeScope typeCondition
+    | _ => true
+  change selections.all p = true ->
+    (Selection.filterFieldsWithResponseName responseName selections).all p = true
+  induction selections with
+  | nil =>
+      intro _
+      simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux]
+  | cons selection rest ih =>
+      intro hall
+      have hallMem : ∀ selection', selection' ∈ selection :: rest -> p selection' = true := by
+        simpa [List.all_eq_true] using hall
+      have hrest : rest.all p = true := by
+        rw [List.all_eq_true]
+        intro selection' hmem
+        exact hallMem selection' (List.mem_cons_of_mem selection hmem)
+      have hfiltered := ih hrest
+      have hfilteredAux :
+          (Selection.filterFieldsWithResponseNameAux responseName rest).all p = true := by
+        simpa [Selection.filterFieldsWithResponseName] using hfiltered
+      cases selection with
+      | singleField name args =>
+          by_cases h : name != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+      | singleAliasedField alias name args =>
+          by_cases h : alias != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+      | nestedField name args subselections =>
+          by_cases h : name != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+      | nestedAliasedField alias name args subselections =>
+          by_cases h : alias != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, p, hfilteredAux]
+      | inlineFragment typeCondition subselections =>
+          have hhead : p (Selection.inlineFragment typeCondition subselections) = true :=
+            hallMem (Selection.inlineFragment typeCondition subselections) (by simp)
+          simpa [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+            p, hhead, List.all_eq_true] using hfiltered
 
 theorem filter_preserves_find_fields_nil
     (responseName1 responseName2 : Name) (selections : List (Selection Scalar)) :
@@ -362,7 +446,68 @@ theorem filter_preserves_find_frags_nil
     Selection.findFragmentWithTypeCondition typeCondition selections = [] ->
       Selection.findFragmentWithTypeCondition typeCondition
         (Selection.filterFieldsWithResponseName responseName selections) = [] := by
-  sorry
+  induction selections with
+  | nil =>
+      intro _
+      simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+        Selection.findFragmentWithTypeCondition]
+  | cons selection rest ih =>
+      intro hfind
+      cases selection with
+      | singleField name args =>
+          simp [Selection.findFragmentWithTypeCondition] at hfind
+          have hfilteredAux :
+              Selection.findFragmentWithTypeCondition typeCondition
+                  (Selection.filterFieldsWithResponseNameAux responseName rest) = [] := by
+            simpa [Selection.filterFieldsWithResponseName] using ih hfind
+          by_cases h : name != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, Selection.findFragmentWithTypeCondition, h, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, hfilteredAux]
+      | singleAliasedField alias name args =>
+          simp [Selection.findFragmentWithTypeCondition] at hfind
+          have hfilteredAux :
+              Selection.findFragmentWithTypeCondition typeCondition
+                  (Selection.filterFieldsWithResponseNameAux responseName rest) = [] := by
+            simpa [Selection.filterFieldsWithResponseName] using ih hfind
+          by_cases h : alias != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, Selection.findFragmentWithTypeCondition, h, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, hfilteredAux]
+      | nestedField name args subselections =>
+          simp [Selection.findFragmentWithTypeCondition] at hfind
+          have hfilteredAux :
+              Selection.findFragmentWithTypeCondition typeCondition
+                  (Selection.filterFieldsWithResponseNameAux responseName rest) = [] := by
+            simpa [Selection.filterFieldsWithResponseName] using ih hfind
+          by_cases h : name != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, Selection.findFragmentWithTypeCondition, h, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, hfilteredAux]
+      | nestedAliasedField alias name args subselections =>
+          simp [Selection.findFragmentWithTypeCondition] at hfind
+          have hfilteredAux :
+              Selection.findFragmentWithTypeCondition typeCondition
+                  (Selection.filterFieldsWithResponseNameAux responseName rest) = [] := by
+            simpa [Selection.filterFieldsWithResponseName] using ih hfind
+          by_cases h : alias != responseName
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, Selection.findFragmentWithTypeCondition, h, hfilteredAux]
+          · simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.responseName?, h, hfilteredAux]
+      | inlineFragment condition subselections =>
+          by_cases hcond : condition == typeCondition
+          · simp [Selection.findFragmentWithTypeCondition, hcond] at hfind
+          · simp [Selection.findFragmentWithTypeCondition, hcond] at hfind
+            have hfilteredAux :
+                Selection.findFragmentWithTypeCondition typeCondition
+                    (Selection.filterFieldsWithResponseNameAux responseName rest) = [] := by
+              simpa [Selection.filterFieldsWithResponseName] using ih hfind
+            simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
+              Selection.findFragmentWithTypeCondition, hcond, hfilteredAux]
 
 theorem merge_selection_sets_cat
     (left right : List (Selection Scalar)) :
@@ -373,7 +518,25 @@ theorem merge_selection_sets_cat
 theorem merged_selections_leq (selections : List (Selection Scalar)) :
     Selection.selectionsSize (Selection.mergeSelectionSets selections)
       <= Selection.selectionsSize selections := by
-  sorry
+  induction selections with
+  | nil =>
+      simp [Selection.mergeSelectionSets, Selection.selectionsSize]
+  | cons selection rest ih =>
+      have ihFlat :
+          Selection.selectionsSize (List.flatMap Selection.subselections rest)
+            <= Selection.selectionsSize rest := by
+        simpa [Selection.mergeSelectionSets] using ih
+      cases selection <;>
+        simp [Selection.mergeSelectionSets, Selection.subselections, Selection.selectionsSize,
+          Selection.selectionSize, selections_size_cat, Nat.add_comm, Nat.add_left_comm]
+      · exact Nat.le_trans ihFlat (by simp)
+      · exact Nat.le_trans ihFlat (by simp)
+      · exact Nat.le_trans (Nat.add_le_add_left ihFlat _)
+          (by simp [Nat.add_comm])
+      · exact Nat.le_trans (Nat.add_le_add_left ihFlat _)
+          (by simp [Nat.add_comm])
+      · exact Nat.le_trans (Nat.add_le_add_left ihFlat _)
+          (by simp [Nat.add_comm])
 
 theorem merge_pair_selections_leq
     (schema : WfGraphQLSchema) (scopedSelections : List (Name × Selection Scalar)) :

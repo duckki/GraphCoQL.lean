@@ -35,7 +35,9 @@ theorem normalized_selections_are_grounded
     (schema : WfGraphQLSchema) (typeScope : Name) (selections : List (Selection Scalar)) :
     Selection.areInGroundTypedNF schema.schema
       (Selection.normalizeSelections schema.schema typeScope selections) = true := by
-  sorry
+  unfold Selection.areInGroundTypedNF
+  simp [normalized_selections_are_fields schema typeScope selections,
+    normalized_selections_are_in_gt_nf schema typeScope selections]
 
 theorem normalized_selections_are_non_redundant [BEq Scalar]
     (schema : WfGraphQLSchema) (typeScope : Name) (selections : List (Selection Scalar)) :
@@ -47,12 +49,15 @@ theorem normalized_selections_are_in_nf [BEq Scalar]
     (schema : WfGraphQLSchema) (typeScope : Name) (selections : List (Selection Scalar)) :
     Selection.areInNormalForm schema.schema
       (Selection.normalizeSelections schema.schema typeScope selections) = true := by
-  sorry
+  unfold Selection.areInNormalForm
+  simp [normalized_selections_are_grounded schema typeScope selections,
+    normalized_selections_are_non_redundant schema typeScope selections]
 
 theorem normalized_query_is_in_nf [BEq Scalar]
     (schema : WfGraphQLSchema) (query : Query Scalar) :
     (query.normalize schema.schema).isInNormalForm schema.schema = true := by
-  sorry
+  unfold Query.normalize Query.isInNormalForm
+  exact normalized_selections_are_in_nf schema schema.schema.queryType query.selectionSet
 
 end QueryNormalFormLemmas
 end Theory

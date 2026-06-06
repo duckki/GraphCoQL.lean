@@ -119,7 +119,10 @@ theorem normalize_preserves_query_semantics [BEq Scalar]
     (query : Query Scalar) :
     GraphQLGraph.executeQuery schema.schema checkScalar coerce graph.graph (query.normalize schema.schema) =
       GraphQLGraph.executeQuery schema.schema checkScalar coerce graph.graph query := by
-  sorry
+  unfold GraphQLGraph.executeQuery Query.normalize
+  rw [← GraphLemmas.root_query_type schema checkValue graph]
+  exact normalize_selections_preserves_semantics schema checkScalar checkValue coerce graph
+    graph.graph.root query.selectionSet (GraphLemmas.root_in_nodes graph.graph)
 
 theorem exec2_cat [BEq Scalar]
     (schema : WfGraphQLSchema)
@@ -224,7 +227,9 @@ theorem exec_query_eq_simpl_exec [BEq Scalar]
     query.isInNormalForm schema.schema = true ->
       GraphQLGraph.executeQuery schema.schema checkScalar coerce graph query =
         GraphQLGraph.simplExecuteQuery schema.schema checkScalar coerce graph query := by
-  sorry
+  intro hnf
+  unfold GraphQLGraph.executeQuery GraphQLGraph.simplExecuteQuery Query.isInNormalForm at *
+  exact exec_sel_eq_simpl_exec schema checkScalar coerce graph graph.root query.selectionSet hnf
 
 theorem exec_normalized_selections_eq_simpl_exec [BEq Scalar]
     (schema : WfGraphQLSchema)
@@ -237,7 +242,9 @@ theorem exec_normalized_selections_eq_simpl_exec [BEq Scalar]
       (Selection.normalizeSelections schema.schema node.type selections) =
         GraphQLGraph.simplExecuteSelections schema.schema checkScalar coerce graph node
           (Selection.normalizeSelections schema.schema node.type selections) := by
-  sorry
+  exact exec_sel_eq_simpl_exec schema checkScalar coerce graph node
+    (Selection.normalizeSelections schema.schema node.type selections)
+    (QueryNormalFormLemmas.normalized_selections_are_in_nf schema node.type selections)
 
 theorem exec_normalized_query_eq_simpl_exec [BEq Scalar]
     (schema : WfGraphQLSchema)
@@ -247,7 +254,8 @@ theorem exec_normalized_query_eq_simpl_exec [BEq Scalar]
     (query : Query Scalar) :
     GraphQLGraph.executeQuery schema.schema checkScalar coerce graph (query.normalize schema.schema) =
       GraphQLGraph.simplExecuteQuery schema.schema checkScalar coerce graph (query.normalize schema.schema) := by
-  sorry
+  exact exec_query_eq_simpl_exec schema checkScalar coerce graph (query.normalize schema.schema)
+    (QueryNormalFormLemmas.normalized_query_is_in_nf schema query)
 
 end QuerySemanticsLemmas
 end Theory
