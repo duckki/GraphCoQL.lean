@@ -35,15 +35,22 @@ decreasing_by
     simpa [Nat.add_comm] using
       Nat.lt_trans (List.sizeOf_lt_of_mem hmem) (Nat.lt_succ_self (sizeOf values))
 
+mutual
+
 def isNonRedundant : ResponseValue Scalar -> Bool
   | leaf _ => true
-  | object fields =>
-      fields.all (fun field => isNonRedundant field.2)
-        && List.uniqueBy Prod.fst fields
-  | array values => values.all isNonRedundant
-termination_by value => size value
-decreasing_by
-  all_goals sorry
+  | object fields => fieldsAreNonRedundant fields && List.uniqueBy Prod.fst fields
+  | array values => valuesAreNonRedundant values
+
+def fieldsAreNonRedundant : List (Name × ResponseValue Scalar) -> Bool
+  | [] => true
+  | field :: rest => isNonRedundant field.2 && fieldsAreNonRedundant rest
+
+def valuesAreNonRedundant : List (ResponseValue Scalar) -> Bool
+  | [] => true
+  | value :: rest => isNonRedundant value && valuesAreNonRedundant rest
+
+end
 
 end ResponseValue
 

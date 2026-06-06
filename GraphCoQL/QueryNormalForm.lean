@@ -4,19 +4,33 @@ namespace GraphCoQL
 
 namespace Selection
 
+mutual
+
 def isInGroundTypedNF (schema : GraphQLSchema) : Selection Scalar -> Bool
   | singleField _ _ => true
   | singleAliasedField _ _ _ => true
   | nestedField _ _ selections
   | nestedAliasedField _ _ _ selections =>
       (selections.all isField || selections.all isInlineFragment)
-        && selections.all (isInGroundTypedNF schema)
+        && selectionsAreInGroundTypedNF schema selections
   | inlineFragment typeCondition selections =>
       schema.isObjectType typeCondition
-        && selections.all (fun selection => selection.isField && isInGroundTypedNF schema selection)
-termination_by selection => selectionSize selection
-decreasing_by
-  all_goals sorry
+        && fieldSelectionsAreInGroundTypedNF schema selections
+
+def selectionsAreInGroundTypedNF (schema : GraphQLSchema) :
+    List (Selection Scalar) -> Bool
+  | [] => true
+  | selection :: rest =>
+      isInGroundTypedNF schema selection && selectionsAreInGroundTypedNF schema rest
+
+def fieldSelectionsAreInGroundTypedNF (schema : GraphQLSchema) :
+    List (Selection Scalar) -> Bool
+  | [] => true
+  | selection :: rest =>
+      (selection.isField && isInGroundTypedNF schema selection)
+        && fieldSelectionsAreInGroundTypedNF schema rest
+
+end
 
 def areInGroundTypedNF (schema : GraphQLSchema) (selections : List (Selection Scalar)) : Bool :=
   (selections.all isField || selections.all isInlineFragment)
@@ -37,7 +51,12 @@ def areNonRedundant [BEq Scalar] : List (Selection Scalar) -> Bool
       | none => areNonRedundant rest
 termination_by selections => selectionsSize selections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    try exact subselectionsSize_lt_cons selection rest
+    try exact selectionsSize_inline_lt_cons typeCondition selections rest
+    try exact selectionsSize_tail_lt_cons selection rest
+    try exact selectionsSize_tail_lt_cons (inlineFragment typeCondition selections) rest
 
 def areInNormalForm [BEq Scalar]
     (schema : GraphQLSchema) (selections : List (Selection Scalar)) : Bool :=
@@ -93,7 +112,17 @@ def normalizeSelections (schema : GraphQLSchema) (typeInScope : Name) :
         normalizeSelections schema typeInScope rest
 termination_by selections => selectionsSize selections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    first
+    | apply filterFieldsWithResponseName_lt_cons
+    | apply mergeSelectionSets_bound_append_lt_nestedField
+      exact findValidFieldsWithResponseName_le_size _ _ _ _
+    | apply mergeSelectionSets_bound_append_lt_nestedAliasedField
+      exact findValidFieldsWithResponseName_le_size _ _ _ _
+    | apply selectionsSize_append_lt_inline_cons
+    | apply selectionsSize_tail_lt_cons
+    | omega
 
 end Selection
 

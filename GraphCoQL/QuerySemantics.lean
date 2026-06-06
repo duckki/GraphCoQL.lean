@@ -88,7 +88,17 @@ def executeSelections {Scalar : Type u} [BEq Scalar]
         executeSelections schema checkScalar coerce graph node rest
 termination_by selections => Selection.selectionsSize selections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    first
+    | apply Selection.filterFieldsWithResponseName_lt_cons
+    | apply Selection.mergeSelectionSets_bound_append_lt_nestedField
+      exact Selection.findValidFieldsWithResponseName_le_size _ _ _ _
+    | apply Selection.mergeSelectionSets_bound_append_lt_nestedAliasedField
+      exact Selection.findValidFieldsWithResponseName_le_size _ _ _ _
+    | apply Selection.selectionsSize_append_lt_inline_cons
+    | apply Selection.selectionsSize_tail_lt_cons
+    | omega
 
 def simplExecuteSelections {Scalar : Type u} [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
@@ -150,7 +160,14 @@ def simplExecuteSelections {Scalar : Type u} [BEq Scalar]
         simplExecuteSelections schema checkScalar coerce graph node rest
 termination_by selections => Selection.selectionsSize selections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    first
+    | exact Selection.selectionsSize_lt_nestedField_cons (Scalar := Scalar) _ _ _ _
+    | exact Selection.selectionsSize_lt_nestedAliasedField_cons (Scalar := Scalar) _ _ _ _ _
+    | apply Selection.selectionsSize_append_lt_inline_cons
+    | apply Selection.selectionsSize_tail_lt_cons
+    | omega
 
 def executeQuery {Scalar : Type u} [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)

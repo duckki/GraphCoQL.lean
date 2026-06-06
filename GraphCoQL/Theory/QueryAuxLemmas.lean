@@ -236,17 +236,32 @@ theorem filter_pairs_spec
     (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :
     (Selection.filterPairsWithResponseName responseName scopedSelections).map Prod.snd =
       Selection.filterFieldsWithResponseName responseName (scopedSelections.map Prod.snd) := by
-  unfold Selection.filterPairsWithResponseName Selection.filterFieldsWithResponseName
   induction scopedSelections with
   | nil =>
-      simp [Selection.filterPairsWithResponseName.loop, Selection.filterFieldsWithResponseNameAux]
+      simp [Selection.filterPairsWithResponseName, Selection.filterFieldsWithResponseName,
+        Selection.filterFieldsWithResponseNameAux]
   | cons scopedSelection rest ih =>
       rcases scopedSelection with ⟨ty, selection⟩
-      cases selection <;>
-        simp [Selection.filterPairsWithResponseName.loop,
-          Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux,
-          Selection.responseName?, ih] <;>
-        try split <;> simp [ih]
+      cases selection with
+      | singleField fieldName args =>
+          by_cases h : fieldName = responseName <;>
+            simp [Selection.filterPairsWithResponseName, Selection.filterFieldsWithResponseName,
+              Selection.filterFieldsWithResponseNameAux, Selection.responseName?, h, ih]
+      | singleAliasedField alias fieldName args =>
+          by_cases h : alias = responseName <;>
+            simp [Selection.filterPairsWithResponseName, Selection.filterFieldsWithResponseName,
+              Selection.filterFieldsWithResponseNameAux, Selection.responseName?, h, ih]
+      | nestedField fieldName args selections =>
+          by_cases h : fieldName = responseName <;>
+            simp [Selection.filterPairsWithResponseName, Selection.filterFieldsWithResponseName,
+              Selection.filterFieldsWithResponseNameAux, Selection.responseName?, h, ih]
+      | nestedAliasedField alias fieldName args selections =>
+          by_cases h : alias = responseName <;>
+            simp [Selection.filterPairsWithResponseName, Selection.filterFieldsWithResponseName,
+              Selection.filterFieldsWithResponseNameAux, Selection.responseName?, h, ih]
+      | inlineFragment typeCondition selections =>
+          simp [Selection.filterPairsWithResponseName, Selection.filterFieldsWithResponseName,
+            Selection.filterFieldsWithResponseNameAux, ih]
 
 theorem filter_fields_with_response_name_leq_size
     (responseName : Name) (selections : List (Selection Scalar)) :

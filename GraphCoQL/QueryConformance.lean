@@ -33,6 +33,8 @@ def hasCompatibleType [BEq Scalar]
       | some fieldType => schema.areCompatibleTypes fieldType parentType
       | none => false
 
+mutual
+
 def isConsistent [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
     (typeScope : Name) : Selection Scalar -> Bool
@@ -50,15 +52,22 @@ def isConsistent [BEq Scalar]
           (schema.isObjectType field.type.name || schema.isAbstractType field.type.name)
             && schema.argumentsConform checkScalar field.args args
             && selections != []
-            && selections.all (schema.isConsistent checkScalar field.type.name)
+            && schema.selectionsAreConsistent checkScalar field.type.name selections
       | none => false
   | .inlineFragment typeCondition selections =>
       Selection.isFragmentSpreadPossible schema typeScope typeCondition
         && selections != []
-        && selections.all (schema.isConsistent checkScalar typeCondition)
-termination_by selection => Selection.selectionSize selection
-decreasing_by
-  all_goals sorry
+        && schema.selectionsAreConsistent checkScalar typeCondition selections
+
+def selectionsAreConsistent [BEq Scalar]
+    (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
+    (typeScope : Name) : List (Selection Scalar) -> Bool
+  | [] => true
+  | selection :: rest =>
+      schema.isConsistent checkScalar typeScope selection
+        && schema.selectionsAreConsistent checkScalar typeScope rest
+
+end
 
 def areTypeCompatible [BEq Scalar]
     (schema : GraphQLSchema) : List (Name × Selection Scalar) -> Bool
@@ -99,7 +108,16 @@ def areTypeCompatible [BEq Scalar]
       schema.areTypeCompatible (selections.map (fun selection => (typeCondition, selection)) ++ rest)
 termination_by scopedSelections => Selection.selectionsSizeAux scopedSelections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    first
+    | apply Selection.filterPairsWithResponseName_lt_cons (Scalar := Scalar)
+    | apply Selection.selectionsSizeAux_scoped_append_lt_inline (Scalar := Scalar)
+    | apply Selection.mergePairsSelectionSets_bound_append_lt_nestedField (Scalar := Scalar)
+      exact Selection.findPairsWithResponseName_le_size (Scalar := Scalar) _ _
+    | apply Selection.mergePairsSelectionSets_bound_append_lt_nestedAliasedField (Scalar := Scalar)
+      exact Selection.findPairsWithResponseName_le_size (Scalar := Scalar) _ _
+    | omega
 
 def areRenamingConsistent [BEq Scalar]
     (schema : GraphQLSchema) : List (Name × Selection Scalar) -> Bool
@@ -159,7 +177,41 @@ def areRenamingConsistent [BEq Scalar]
         schema.areRenamingConsistent rest
 termination_by scopedSelections => Selection.selectionsSizeAux scopedSelections
 decreasing_by
-  all_goals sorry
+  all_goals
+    simp_wf
+    first
+    | apply Selection.filterPairsWithResponseName_lt_cons (Scalar := Scalar)
+    | apply Selection.selectionsSizeAux_scoped_append_lt_inline (Scalar := Scalar)
+    | have hSimilar :
+          Selection.selectionsSizeAux
+              (if schema.isObjectType typeScope = true then
+                Selection.findValidPairsWithResponseName schema typeScope fieldName rest
+              else Selection.findPairsWithResponseName fieldName rest) <=
+            Selection.selectionsSizeAux rest := by
+          by_cases hObj : schema.isObjectType typeScope = true
+          · simp [hObj]
+            exact Selection.findValidPairsWithResponseName_le_size
+              (Scalar := Scalar) schema typeScope fieldName rest
+          · simp [hObj]
+            exact Selection.findPairsWithResponseName_le_size (Scalar := Scalar) fieldName rest
+      apply Selection.mergePairsSelectionSets_bound_append_lt_nestedField (Scalar := Scalar)
+      exact hSimilar
+    | have hSimilar :
+          Selection.selectionsSizeAux
+              (if schema.isObjectType typeScope = true then
+                Selection.findValidPairsWithResponseName schema typeScope alias rest
+              else Selection.findPairsWithResponseName alias rest) <=
+            Selection.selectionsSizeAux rest := by
+          by_cases hObj : schema.isObjectType typeScope = true
+          · simp [hObj]
+            exact Selection.findValidPairsWithResponseName_le_size
+              (Scalar := Scalar) schema typeScope alias rest
+          · simp [hObj]
+            exact Selection.findPairsWithResponseName_le_size (Scalar := Scalar) alias rest
+      apply Selection.mergePairsSelectionSets_bound_append_lt_nestedAliasedField (Scalar := Scalar)
+      exact hSimilar
+    | apply Selection.selectionsSizeAux_tail_lt_cons
+    | omega
 
 def selectionsConform [BEq Scalar]
     (schema : GraphQLSchema) (checkScalar : GraphQLSchema -> Name -> Scalar -> Bool)
