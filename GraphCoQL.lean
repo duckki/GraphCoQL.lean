@@ -10,6 +10,12 @@ import GraphCoQL.Graph
 import GraphCoQL.GraphConformance
 import GraphCoQL.Response
 import GraphCoQL.QuerySemantics
+import GraphCoQL.Theory.SchemaLemmas
+import GraphCoQL.Theory.QueryAuxLemmas
+import GraphCoQL.Theory.QueryConformanceLemmas
+import GraphCoQL.Theory.QueryNormalFormLemmas
+import GraphCoQL.Theory.GraphLemmas
+import GraphCoQL.Theory.QuerySemanticsLemmas
 import GraphCoQL.Examples.HPExample
 import GraphCoQL.Examples.SpecExamples
 import GraphCoQL.Examples.GraphQLJSExamples

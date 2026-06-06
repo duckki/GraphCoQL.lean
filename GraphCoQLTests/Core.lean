@@ -4,6 +4,12 @@ import GraphCoQL.Examples.SpecExamples
 import GraphCoQL.Examples.GraphQLJSExamples
 import GraphCoQL.Examples.GoodBoisExample
 import GraphCoQL.Examples.OtherExamples
+import GraphCoQL.Theory.SchemaLemmas
+import GraphCoQL.Theory.QueryAuxLemmas
+import GraphCoQL.Theory.QueryConformanceLemmas
+import GraphCoQL.Theory.QueryNormalFormLemmas
+import GraphCoQL.Theory.GraphLemmas
+import GraphCoQL.Theory.QuerySemanticsLemmas
 
 open GraphCoQL
 
