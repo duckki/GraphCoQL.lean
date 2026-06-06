@@ -14,15 +14,37 @@ theorem lookup_type_name_wf (schema : GraphQLSchema) (ty : Name) (tdef : TypeDef
 
 theorem get_possible_types_objectE (schema : GraphQLSchema) (ty : Name) :
     schema.isObjectType ty = true -> schema.getPossibleTypes ty = [ty] := by
-  sorry
+  intro hobj
+  unfold GraphQLSchema.isObjectType at hobj
+  unfold GraphQLSchema.getPossibleTypes
+  cases hlookup : schema.lookupType ty with
+  | none =>
+      simp [hlookup] at hobj
+  | some tdef =>
+      cases tdef with
+      | object name interfaces fields =>
+          have hname : ty = name := lookup_type_name_wf schema ty (.object name interfaces fields) hlookup
+          simp [hname]
+      | scalar name =>
+          simp [hlookup] at hobj
+      | interface name fields =>
+          simp [hlookup] at hobj
+      | union name members =>
+          simp [hlookup] at hobj
+      | enum name members =>
+          simp [hlookup] at hobj
 
 theorem in_object_possible_types (schema : GraphQLSchema) (t ty : Name) :
     schema.isObjectType ty = true -> t ∈ schema.getPossibleTypes ty -> t = ty := by
-  sorry
+  intro hobj hin
+  rw [get_possible_types_objectE schema ty hobj] at hin
+  simpa using hin
 
 theorem query_has_object_type (schema : WfGraphQLSchema) :
     schema.schema.isObjectType schema.schema.queryType = true := by
-  sorry
+  have h := schema.isWf
+  simp [GraphQLSchema.isWfSchema] at h
+  exact h.1.1
 
 theorem is_object_type_wfP (schema : WfGraphQLSchema) (ty : Name) :
     schema.schema.isObjectType ty = true ↔
