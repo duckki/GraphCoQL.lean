@@ -10,3 +10,8 @@ import GraphCoQL.Graph
 import GraphCoQL.GraphConformance
 import GraphCoQL.Response
 import GraphCoQL.QuerySemantics
+import GraphCoQL.Examples.HPExample
+import GraphCoQL.Examples.SpecExamples
+import GraphCoQL.Examples.GraphQLJSExamples
+import GraphCoQL.Examples.GoodBoisExample
+import GraphCoQL.Examples.OtherExamples

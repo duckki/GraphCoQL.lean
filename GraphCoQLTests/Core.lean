@@ -1,4 +1,9 @@
 import GraphCoQL
+import GraphCoQL.Examples.HPExample
+import GraphCoQL.Examples.SpecExamples
+import GraphCoQL.Examples.GraphQLJSExamples
+import GraphCoQL.Examples.GoodBoisExample
+import GraphCoQL.Examples.OtherExamples
 
 open GraphCoQL
 
