@@ -7,7 +7,7 @@ namespace GraphLemmas
 
 theorem root_in_nodes [BEq Scalar] (graph : GraphQLGraph Scalar) :
     graph.root ∈ graph.nodes := by
-  sorry
+  simp [GraphQLGraph.nodes]
 
 theorem neighbors_are_in_nodes [BEq Scalar]
     (graph : GraphQLGraph Scalar) (node : Node Scalar) (label : Label Scalar) (x : Node Scalar) :
@@ -19,13 +19,23 @@ theorem ohead_in_nodes [BEq Scalar]
     (∀ candidate, candidate ∈ nodes -> candidate ∈ graph.nodes) ->
       nodes.head? = some node ->
         node ∈ graph.nodes := by
-  sorry
+  cases nodes with
+  | nil =>
+      intro _ h
+      simp at h
+  | cons head tail =>
+      intro hmem hhead
+      simp at hhead
+      subst node
+      exact hmem head (by simp)
 
 theorem root_query_type [BEq Scalar]
     (schema : WfGraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
     (graph : GraphQLGraph.ConformedGraph schema checkScalar) :
     graph.graph.root.type = schema.schema.queryType := by
-  sorry
+  have h := graph.conforms
+  simp [GraphQLGraph.conforms, GraphQLGraph.rootTypeConforms] at h
+  exact h.1.1
 
 theorem nodes_conform_have_object_type [BEq Scalar]
     (schema : WfGraphQLSchema) (checkScalar : GType -> Scalar -> Bool)
