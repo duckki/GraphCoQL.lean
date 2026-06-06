@@ -199,17 +199,23 @@ def findFragmentWithTypeCondition (typeCondition : Name) : List (Selection Scala
         findFragmentWithTypeCondition typeCondition rest
   | _ :: rest => findFragmentWithTypeCondition typeCondition rest
 
+def filterFieldsWithResponseNameAux (responseName : Name) : List (Selection Scalar) -> List (Selection Scalar)
+  | [] => []
+  | inlineFragment typeCondition subselections :: rest =>
+      inlineFragment typeCondition (filterFieldsWithResponseNameAux responseName subselections)
+        :: filterFieldsWithResponseNameAux responseName rest
+  | selection :: rest =>
+      match selection.responseName? with
+      | some rname =>
+          if rname != responseName then
+            selection :: filterFieldsWithResponseNameAux responseName rest
+          else
+            filterFieldsWithResponseNameAux responseName rest
+      | none => filterFieldsWithResponseNameAux responseName rest
+
 def filterFieldsWithResponseName (responseName : Name) (selections : List (Selection Scalar)) :
     List (Selection Scalar) :=
-  let rec loop : List (Selection Scalar) -> List (Selection Scalar)
-    | [] => []
-    | inlineFragment typeCondition subselections :: rest =>
-        inlineFragment typeCondition (loop subselections) :: loop rest
-    | selection :: rest =>
-        match selection.responseName? with
-        | some rname => if rname != responseName then selection :: loop rest else loop rest
-        | none => loop rest
-  loop selections
+  filterFieldsWithResponseNameAux responseName selections
 
 def filterPairsWithResponseName
     (responseName : Name) (scopedSelections : List (Name × Selection Scalar)) :

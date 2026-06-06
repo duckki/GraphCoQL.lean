@@ -206,7 +206,17 @@ theorem find_fragment_inlined_nil_func
     typeCondition ∉ possibleTypes ->
       Selection.findFragmentWithTypeCondition typeCondition
           (possibleTypes.map fun ty => Selection.inlineFragment ty (f ty selections)) = [] := by
-  sorry
+  intro hnot
+  induction possibleTypes with
+  | nil =>
+      simp [Selection.findFragmentWithTypeCondition]
+  | cons ty rest ih =>
+      simp at hnot
+      rcases hnot with ⟨hneq, hnotRest⟩
+      have hneq' : ty ≠ typeCondition := by
+        intro h
+        exact hneq h.symm
+      simp [Selection.findFragmentWithTypeCondition, hneq', ih hnotRest]
 
 theorem find_fragment_not_applies_is_nil
     (schema : WfGraphQLSchema) (responseName typeScope : Name)
@@ -244,7 +254,18 @@ theorem filter_fields_with_response_name_cat
     Selection.filterFieldsWithResponseName responseName (left ++ right) =
       Selection.filterFieldsWithResponseName responseName left
         ++ Selection.filterFieldsWithResponseName responseName right := by
-  sorry
+  induction left with
+  | nil =>
+      simp [Selection.filterFieldsWithResponseName, Selection.filterFieldsWithResponseNameAux]
+  | cons selection rest ih =>
+      have ihAux :
+          Selection.filterFieldsWithResponseNameAux responseName (rest ++ right) =
+            Selection.filterFieldsWithResponseNameAux responseName rest ++
+              Selection.filterFieldsWithResponseNameAux responseName right := by
+        simpa [Selection.filterFieldsWithResponseName] using ih
+      cases selection <;> simp [Selection.filterFieldsWithResponseName,
+        Selection.filterFieldsWithResponseNameAux, Selection.responseName?, ihAux] <;>
+        try (split <;> simp)
 
 theorem filter_swap
     (responseName1 responseName2 : Name) (selections : List (Selection Scalar)) :
@@ -269,7 +290,26 @@ theorem filter_map_inline_func
       possibleTypes.map fun ty =>
         Selection.inlineFragment ty
           (Selection.filterFieldsWithResponseName responseName (f ty selections)) := by
-  sorry
+  induction possibleTypes with
+  | nil =>
+      change Selection.filterFieldsWithResponseNameAux responseName [] = []
+      simp [Selection.filterFieldsWithResponseNameAux]
+  | cons ty rest ih =>
+      have ihLoop :
+          Selection.filterFieldsWithResponseNameAux responseName
+              (rest.map fun ty => Selection.inlineFragment ty (f ty selections)) =
+            rest.map fun ty =>
+              Selection.inlineFragment ty
+                (Selection.filterFieldsWithResponseNameAux responseName (f ty selections)) := by
+        simpa [Selection.filterFieldsWithResponseName] using ih
+      change Selection.filterFieldsWithResponseNameAux responseName
+          (Selection.inlineFragment ty (f ty selections) ::
+            rest.map fun ty => Selection.inlineFragment ty (f ty selections)) =
+        Selection.inlineFragment ty (Selection.filterFieldsWithResponseNameAux responseName (f ty selections)) ::
+          rest.map fun ty =>
+            Selection.inlineFragment ty
+              (Selection.filterFieldsWithResponseNameAux responseName (f ty selections))
+      simp [Selection.filterFieldsWithResponseNameAux, ihLoop]
 
 theorem filter_map_inline
     (responseName : Name) (selections : List (Selection Scalar)) (possibleTypes : List Name) :
@@ -278,7 +318,7 @@ theorem filter_map_inline
       possibleTypes.map fun ty =>
         Selection.inlineFragment ty
           (Selection.filterFieldsWithResponseName responseName selections) := by
-  sorry
+  exact filter_map_inline_func (fun _ selections => selections) responseName selections possibleTypes
 
 theorem filter_find_fields_nil_is_nil
     (responseName : Name) (selections : List (Selection Scalar)) :
@@ -328,7 +368,7 @@ theorem merge_selection_sets_cat
     (left right : List (Selection Scalar)) :
     Selection.mergeSelectionSets (left ++ right) =
       Selection.mergeSelectionSets left ++ Selection.mergeSelectionSets right := by
-  sorry
+  simp [Selection.mergeSelectionSets, List.flatMap_append]
 
 theorem merged_selections_leq (selections : List (Selection Scalar)) :
     Selection.selectionsSize (Selection.mergeSelectionSets selections)
