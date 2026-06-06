@@ -42,7 +42,7 @@ def schema : GraphQLSchema :=
       ] }
 
 def wfSchema : WfGraphQLSchema :=
-  { schema := schema, isWf := by sorry }
+  { schema := schema, isWf := by native_decide }
 
 def validFragmentQuery : Query Scalar :=
   { name := some "validFragment"
@@ -58,10 +58,10 @@ def invalidFieldQuery : Query Scalar :=
     selectionSet := [.nestedField "pet" [] [.singleField "unknown" []]] }
 
 def validFragmentConforms : schema.queryConforms (fun ty value => checkScalar schema ty.name value) validFragmentQuery = true :=
-  by sorry
+  by native_decide
 
 def invalidFieldRejected : schema.queryConforms (fun ty value => checkScalar schema ty.name value) invalidFieldQuery = false :=
-  by sorry
+  by native_decide
 
 #guard Selection.isFragmentSpreadPossible schema "Pet" "Dog"
 

@@ -68,7 +68,7 @@ Current known gaps:
 - Modify: `GraphCoQL/Theory/QuerySemanticsLemmas.lean`
 - Modify: definition modules only when a faithful theorem statement exposes a mismatch with the Coq definitions.
 
-- [ ] **Step 1: Replace `True` statements in schema and graph theory**
+- [x] **Step 1: Replace `True` statements in schema and graph theory** (`324d713`)
 
 Port the actual propositions from `reference/GraphCoQL/src/theory/SchemaLemmas.v` and `GraphLemmas.v`.
 
@@ -85,7 +85,7 @@ git add GraphCoQL
 git commit -m "state schema and graph lemmas faithfully"
 ```
 
-- [ ] **Step 2: Replace `True` statements in query auxiliary and conformance theory**
+- [x] **Step 2: Replace `True` statements in query auxiliary and conformance theory** (`b4fa4fd`)
 
 Port the actual propositions from `QueryAuxLemmas.v` and `QueryConformanceLemmas.v`.
 
@@ -102,7 +102,7 @@ git add GraphCoQL
 git commit -m "state query conformance lemmas faithfully"
 ```
 
-- [ ] **Step 3: Replace `True` statements in normal-form theory**
+- [x] **Step 3: Replace `True` statements in normal-form theory** (`021f6bb`)
 
 Port the actual propositions from `QueryNormalFormLemmas.v`.
 
@@ -119,7 +119,7 @@ git add GraphCoQL
 git commit -m "state query normal form lemmas faithfully"
 ```
 
-- [ ] **Step 4: Replace `True` statements in semantics theory**
+- [x] **Step 4: Replace `True` statements in semantics theory** (`65154aa`)
 
 Port the actual propositions from `QuerySemanticsLemmas.v`.
 
@@ -146,7 +146,7 @@ git commit -m "state query semantics lemmas faithfully"
 - Modify: `GraphCoQL/Examples/OtherExamples.lean`
 - Modify: definition modules if an example exposes a definition mismatch.
 
-- [ ] **Step 1: Replace well-formedness proof placeholders**
+- [x] **Step 1: Replace well-formedness proof placeholders**
 
 Replace `sorry` proofs for `wfSchema` declarations.
 
@@ -156,7 +156,7 @@ Run: `lake build GraphCoQLTests`
 
 Expected: PASS.
 
-- [ ] **Step 2: Replace conformed graph and query/example proof placeholders**
+- [x] **Step 2: Replace conformed graph and query/example proof placeholders**
 
 Replace remaining example `sorry` proofs for conformed graphs and named conformance/rejection examples.
 

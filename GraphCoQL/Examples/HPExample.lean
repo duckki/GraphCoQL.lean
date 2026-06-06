@@ -61,7 +61,7 @@ def checkScalarType (ty : GType) (value : Scalar) : Bool :=
   checkScalar schema ty.name value
 
 def wfSchema : WfGraphQLSchema :=
-  { schema := schema, isWf := by sorry }
+  { schema := schema, isWf := by native_decide }
 
 def r2d2 : Node Scalar :=
   { type := "Droid"
@@ -88,7 +88,7 @@ def graph : GraphQLGraph Scalar :=
       ] }
 
 def conformedGraph : GraphQLGraph.ConformedGraph wfSchema checkScalarType :=
-  { graph := graph, conforms := by sorry }
+  { graph := graph, conforms := by native_decide }
 
 def query : Query Scalar :=
   { name := some "hero"

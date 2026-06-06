@@ -53,7 +53,7 @@ def edgeConforms [BEq Scalar]
   match schema.lookupFieldType (edgeSource edge).type (edgeField edge).name with
   | some fieldType =>
       labelArgumentsConform schema checkScalar (edgeSource edge).type (edgeField edge)
-        && schema.isSubtype (.named (edgeTarget edge).type) fieldType
+        && ((edgeTarget edge).type ∈ schema.getPossibleTypes fieldType.name)
   | none => false
 
 def edgesConform [BEq Scalar]
