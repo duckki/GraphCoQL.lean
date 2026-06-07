@@ -1,0 +1,3 @@
+[submodule "reference/GraphCoQL"]
+	path = reference/GraphCoQL
+	url = https://github.com/imfd/GraphCoQL.git
